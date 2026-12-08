@@ -20,10 +20,13 @@ const RADAR_SCHEMA_SQL = `
 
 // Covers the data, the schema SQL and the schema version, so installed copies
 // are replaced when any of them changes, not only when the export does.
+// Line endings are normalised first: git checks the export out with CRLF on
+// Windows and LF elsewhere, and the version must be the same on every machine.
 function radarSeedVersion(rawExport) {
+  const text = Buffer.isBuffer(rawExport) ? rawExport.toString('utf8') : String(rawExport);
   return createHash('sha256')
     .update(`schema ${RADAR_SCHEMA_VERSION}\n${RADAR_SCHEMA_SQL}\n`)
-    .update(rawExport)
+    .update(text.replace(/\r\n/g, '\n'))
     .digest('hex')
     .slice(0, 16);
 }
