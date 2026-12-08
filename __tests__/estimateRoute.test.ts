@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { haversineDistanceM } from '../src/domain/usecases/drive/geo';
-import { estimateRoute } from '../src/domain/usecases/routes/estimateRoute';
+import { haversineDistanceM } from '../src/models/logic/drive/geo';
+import { estimateRoute } from '../src/models/logic/routes/estimateRoute';
 
 describe('estimateRoute', () => {
   const from = { lat: 30.0, lng: 31.2 };

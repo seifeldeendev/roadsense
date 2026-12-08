@@ -1,17 +1,17 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { expect, jest, test } from '@jest/globals';
 import type { ReactNode } from 'react';
-import type { Camera, Hazard, LatLng, TripPoint } from '@/domain/entities';
-import type { DemoPlayback, LocationSource, LocationSources } from '@/domain/repositories';
-import { createDependencies } from '@/data/dependencies';
+import type { Camera, Hazard, LatLng, TripPoint } from '@/models/entities';
+import type { DemoPlayback, LocationSource, LocationSources } from '@/models/repositories';
+import { createDependencies } from '@/models/di/dependencies';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
-import { useDriveModeViewModel } from '@/features/drive/viewmodels/useDriveModeViewModel';
-import { createStores } from '@/stores/createStores';
-import { AppDependenciesProvider } from '@/composition/AppDependenciesProvider';
-import { useDriveStore as productionDriveStore } from '@/composition/stores';
-import { DependenciesProvider, useStores } from '@/stores/DependenciesProvider';
-import { createCameraStore } from '@/stores/useCameraStore';
-import { createHazardStore } from '@/stores/useHazardStore';
+import { useDriveModeViewModel } from '@/viewmodels/drive/useDriveModeViewModel';
+import { createStores } from '@/models/stores/createStores';
+import { AppDependenciesProvider } from '@/models/di/AppDependenciesProvider';
+import { useDriveStore as productionDriveStore } from '@/models/di/production';
+import { DependenciesProvider, useStores } from '@/models/di/DependenciesProvider';
+import { createCameraStore } from '@/models/stores/useCameraStore';
+import { createHazardStore } from '@/models/stores/useHazardStore';
 
 jest.mock(
   '@react-native-async-storage/async-storage',

@@ -1,4 +1,4 @@
-import type { KeyValueStorage } from '../src/domain/repositories';
+import type { KeyValueStorage } from '../src/models/repositories';
 
 // A KeyValueStorage held in memory, so a test can see and seed what a store saves.
 export function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & { saved: Map<string, string> } {

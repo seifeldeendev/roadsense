@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
-import type { LocationSource } from '@/domain/repositories';
-import { createDemoLocationSource, DEMO_ROUTE } from '@/data/location';
-import { MOCK_TRIPS } from '@/data/mock/trips';
-import { useNavigationStore } from '@/composition/stores';
+import type { LocationSource } from '@/models/repositories';
+import { createDemoLocationSource, DEMO_ROUTE } from '@/models/repositories/location';
+import { MOCK_TRIPS } from '@/models/repositories/mock/trips';
+import { useNavigationStore } from '@/models/di/production';
 
 jest.mock(
   '@react-native-async-storage/async-storage',
@@ -85,8 +85,8 @@ test('reset clears queued and planned routes', () => {
 });
 
 test('routes from the fallback are marked as estimates when road routing is unreachable', async () => {
-  const { OsrmRouteRepository } = require('@/data/osrm/OsrmRouteRepository');
-  const { MockRouteRepository } = require('@/data/mock/routes');
+  const { OsrmRouteRepository } = require('@/models/repositories/osrm/OsrmRouteRepository');
+  const { MockRouteRepository } = require('@/models/repositories/mock/routes');
   const original = globalThis.fetch;
   globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
   try {

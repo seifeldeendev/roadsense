@@ -48,10 +48,12 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('react-native-maps', () => {
   const React = require('react');
   const RN = require('react-native');
-  const makeNative =
-    (testID: string) =>
-    (props: { children?: React.ReactNode }) =>
+  const makeNative = (testID: string) => {
+    const NativeMapPart = (props: { children?: React.ReactNode }) =>
       React.createElement(RN.View, { testID }, props.children);
+    NativeMapPart.displayName = testID;
+    return NativeMapPart;
+  };
   return {
     __esModule: true,
     default: makeNative('map-view'),
@@ -84,8 +86,8 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-const { DEMO_TRIP, MOCK_TRIPS } = require('../src/data/mock/trips');
-const { useTripStore } = require('../src/composition/stores');
+const { DEMO_TRIP, MOCK_TRIPS } = require('../src/models/repositories/mock/trips');
+const { useTripStore } = require('../src/models/di/production');
 
 function clockHHMM(ms: number): string {
   const date = new Date(ms);
@@ -108,7 +110,7 @@ async function advanceVirtualTime(count = 30, stepMs = 200): Promise<void> {
 let renderResult: RenderRouterResult;
 
 beforeAll(async () => {
-  require('../src/composition/stores').useSessionStore.setState({
+  require('../src/models/di/production').useSessionStore.setState({
     user: { id: 'demo', name: 'Demo', email: 'demo@roadsense.app' },
     hasCompletedOnboarding: true,
     hasHydrated: true,

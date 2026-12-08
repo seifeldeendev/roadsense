@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { expect, jest, test } from '@jest/globals';
 import { createElement, type ReactNode } from 'react';
-import type { AppActivity, AppLifecycle } from '@/domain/repositories';
-import { createDependencies } from '@/data/dependencies';
-import { useCamerasAround } from '@/stores/cameraHooks';
-import { createStores } from '@/stores/createStores';
-import { DependenciesProvider } from '@/stores/DependenciesProvider';
+import type { AppActivity, AppLifecycle } from '@/models/repositories';
+import { createDependencies } from '@/models/di/dependencies';
+import { useCamerasAround } from '@/viewmodels/shared/cameraHooks';
+import { createStores } from '@/models/stores/createStores';
+import { DependenciesProvider } from '@/models/di/DependenciesProvider';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 
 jest.mock(
@@ -35,7 +35,7 @@ function setup() {
   const dependencies = createDependencies({ cameras, lifecycle: fake.lifecycle });
   const stores = createStores(dependencies);
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(DependenciesProvider, { dependencies, stores, children });
+    createElement(DependenciesProvider, { dependencies, stores }, children);
   return { ...fake, cameras, stores, wrapper, demoStart: dependencies.location.demoRoute[0] };
 }
 

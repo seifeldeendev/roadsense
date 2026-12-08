@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { shouldTriggerSpeedAlarm } from '../src/domain/usecases/drive/speedAlarm';
+import { shouldTriggerSpeedAlarm } from '../src/models/logic/drive/speedAlarm';
 
 describe('shouldTriggerSpeedAlarm', () => {
   it('fires on the reading that crosses above the alarm speed', () => {

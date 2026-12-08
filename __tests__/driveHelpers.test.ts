@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import type { Camera } from '../src/domain/entities';
-import { alertFeedback } from '../src/domain/usecases/drive/alertFeedback';
-import { nearestRoadName } from '../src/domain/usecases/drive/nearestRoadName';
+import type { Camera } from '../src/models/entities';
+import { alertFeedback } from '../src/models/logic/drive/alertFeedback';
+import { nearestRoadName } from '../src/models/logic/drive/nearestRoadName';
 
 function camera(id: string, lat: number, lng: number, roadName: string): Camera {
   return { id, lat, lng, heading: null, speedLimitKmh: 80, roadName, type: 'fixed' };
@@ -43,8 +43,8 @@ describe('alertFeedback', () => {
 });
 
 describe('nearestSpeedLimit and the no-limit rule', () => {
-  const { nearestSpeedLimit } = require('../src/domain/usecases/drive/nearestRoadName');
-  const { getSpeedStatus } = require('../src/domain/usecases/drive/getSpeedStatus');
+  const { nearestSpeedLimit } = require('../src/models/logic/drive/nearestRoadName');
+  const { getSpeedStatus } = require('../src/models/logic/drive/getSpeedStatus');
 
   it('takes the limit of the nearest camera, or 0 when none is near', () => {
     const cams = [camera('a', 30.07, 31.338, 'Salah Salem')];
@@ -59,7 +59,7 @@ describe('nearestSpeedLimit and the no-limit rule', () => {
 });
 
 describe('visibleOnMap', () => {
-  const { visibleOnMap } = require('../src/domain/usecases/drive/mapLayers');
+  const { visibleOnMap } = require('../src/models/logic/drive/mapLayers');
   const cams = [camera('a', 30.07, 31.338, 'Salah Salem'), { ...camera('b', 30.071, 31.338, 'Omar'), type: 'speed_bump' }];
 
   it('drops the hidden kinds and keeps the rest', () => {

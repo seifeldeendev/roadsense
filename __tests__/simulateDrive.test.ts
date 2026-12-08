@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { haversineDistanceM } from '../src/domain/usecases/drive/geo';
-import { simulateDrive } from '../src/domain/usecases/routes/simulateDrive';
+import { haversineDistanceM } from '../src/models/logic/drive/geo';
+import { simulateDrive } from '../src/models/logic/routes/simulateDrive';
 
 describe('simulateDrive', () => {
   // ~1.1 km due north.

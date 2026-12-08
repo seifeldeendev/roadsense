@@ -49,10 +49,12 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('react-native-maps', () => {
   const React = require('react');
   const RN = require('react-native');
-  const makeNative =
-    (testID: string) =>
-    (props: { children?: React.ReactNode }) =>
+  const makeNative = (testID: string) => {
+    const NativeMapPart = (props: { children?: React.ReactNode }) =>
       React.createElement(RN.View, { testID }, props.children);
+    NativeMapPart.displayName = testID;
+    return NativeMapPart;
+  };
   return {
     __esModule: true,
     default: makeNative('map-view'),
@@ -96,7 +98,7 @@ async function advanceVirtualTime(count = 24, stepMs = 250): Promise<void> {
 let renderResult: RenderRouterResult;
 
 beforeAll(async () => {
-  require('../src/composition/stores').useSessionStore.setState({
+  require('../src/models/di/production').useSessionStore.setState({
     user: null,
     hasCompletedOnboarding: false,
     hasHydrated: true,

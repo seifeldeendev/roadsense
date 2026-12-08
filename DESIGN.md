@@ -311,3 +311,25 @@ The pill `button-primary` renders at ~44 px tall (10 px vertical padding + 24 px
 - Don't reduce the brand to its illustration system alone. The pill geometry + black/white duet carries the brand even without illustrations.
 - Don't tighten or loosen letter-spacing on the display face. The brand never letter-spaces; default tracking is part of the voice.
 - Don't use `{rounded.full}` 9999 px for square cards — the pill 999 px and full 9999 px effects are identical for interactive elements, but cards stay at `{rounded.xl}` 16 px.
+
+## Architecture: MVVM
+
+RoadSense follows one architectural pattern, **MVVM (Model–View–ViewModel)**. This design system belongs entirely to the **View** layer. The tokens above (colours, typography, spacing, radii, elevation) live in `src/views/theme/`, the UI kit that applies them lives in `src/views/components/ui/`, and the screens are built from both in `src/views/screens/`. No design decision reaches into the ViewModel or Model layers, and no business rule reaches into a View.
+
+```
+src/app/         Expo Router entry points (thin route wrappers + layouts; required by Expo Router, not a layer)
+src/views/       VIEW       screens/, components/ (ui, mapkit, navigation, one folder per feature), theme/
+src/viewmodels/  VIEWMODEL  one hook per screen: state, presentation logic and commands (auth, drive, map, …)
+src/models/      MODEL      entities/, logic/, repositories/, services/, stores/, utils/, di/
+```
+
+Dependencies point one way: **View → ViewModel → Model**. A View may import other views, viewmodels and entity *types* (`import type` from `src/models/entities`), and nothing else from the Model. The README describes the full rule and how it is enforced.
+
+### Why MVVM was chosen
+
+- **Strict separation of concerns.** The Model owns data and business rules: the radar database, hazard expiry, routing, the speed alarm, trip statistics. The ViewModel turns them into one screen's state and commands. The View only draws. A redesign stays in `src/views/`; a rule change stays in `src/models/`.
+- **A natural fit for React Native hooks, unlike MVC or MVP.** A custom hook (`useDriveModeViewModel`) is the ViewModel: React re-renders the View declaratively when its state changes. MVC turns components into massive controllers that fetch, decide and render all at once. MVP needs a two-way Presenter-to-View interface that React's one-way rendering does not need.
+- **Safe handling of high-frequency real-time streams.** Live GPS fixes, speed-limit status, upcoming Egyptian radar and hazard alerts, and the voice and haptic triggers in Drive Mode are processed in the Model and ViewModel (`drivePointHandler`), outside UI rendering. The View receives only the values it draws, so a slow map redraw never delays a warning, and a re-render never interrupts a drive.
+- **Independent unit testability.** Radar working sets, OSRM routing with its fallback, speed alarms, trip analytics and every ViewModel are tested in Jest with mock repositories and a scripted location source. No native map rendering or physical GPS hardware is needed.
+- **Maintainability and swappable data sources.** SQLite radars on native versus JSON radars on web, or OSRM versus mock routes, are swapped behind repository interfaces in `src/models/`. Theme and component changes such as this document's tokens stay inside `src/views/`.
+- **Automated boundary enforcement.** `eslint.config.js` encodes the dependency rule as import zones, and `__tests__/layerShape.test.ts` checks the layer folders, that there is no JSX outside the View, and that routes are thin. A change that breaks MVVM fails lint or tests.

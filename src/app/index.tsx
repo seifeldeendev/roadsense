@@ -1,1 +1,1 @@
-export { default } from '@/features/auth/screens/SessionRedirectScreen';
+export { default } from '@/views/screens/auth/SessionRedirectScreen';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import type { Camera, Hazard, LatLng } from '../src/domain/entities';
-import { getAlertsAlongRoute } from '../src/domain/usecases/routes/getAlertsAlongRoute';
+import type { Camera, Hazard, LatLng } from '../src/models/entities';
+import { getAlertsAlongRoute } from '../src/models/logic/routes/getAlertsAlongRoute';
 
 const ROUTE: LatLng[] = [
   { lat: 30.07, lng: 31.335 },

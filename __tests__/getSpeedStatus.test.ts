@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { getSpeedStatus } from '../src/domain/usecases/drive/getSpeedStatus';
+import { getSpeedStatus } from '../src/models/logic/drive/getSpeedStatus';
 
 describe('getSpeedStatus', () => {
   it('returns ok below the amber threshold', () => {

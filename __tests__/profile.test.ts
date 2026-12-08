@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { MockAuthRepository } from '../src/data/mock/MockAuthRepository';
-import { EMAIL_INVALID_ERROR, NAME_ERROR } from '../src/domain/usecases/auth/validateAuthForm';
-import { PHONE_ERROR, validatePhone, validateProfile } from '../src/domain/usecases/auth/validateProfile';
+import { MockAuthRepository } from '../src/models/repositories/mock/MockAuthRepository';
+import { EMAIL_INVALID_ERROR, NAME_ERROR } from '../src/models/logic/auth/validateAuthForm';
+import { PHONE_ERROR, validatePhone, validateProfile } from '../src/models/logic/auth/validateProfile';
 
 describe('validateProfile', () => {
   it('accepts a complete profile', () => {

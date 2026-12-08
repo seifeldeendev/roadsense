@@ -8,7 +8,7 @@ import {
   PASSWORD_WEAK_ERROR,
   validateSignIn,
   validateSignUp,
-} from '../src/domain/usecases/auth/validateAuthForm';
+} from '../src/models/logic/auth/validateAuthForm';
 
 describe('validateSignIn', () => {
   it('requires an email', () => {

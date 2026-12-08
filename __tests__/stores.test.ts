@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { Camera, Destination, GeoBounds, Hazard, PlannedRoute, Trip, User } from '@/domain/entities';
-import { driveCoverage } from '@/domain/usecases/cameras/workingSet';
+import type { Camera, Destination, GeoBounds, Hazard, PlannedRoute, Trip, User } from '@/models/entities';
+import { driveCoverage } from '@/models/logic/cameras/workingSet';
 import type {
   AuthRepository,
   CameraRepository,
@@ -9,14 +9,14 @@ import type {
   ReportHazardInput,
   RouteRepository,
   TripRepository,
-} from '@/domain/repositories';
-import { CAMERA_QUERY_TIMEOUT_MS, createCameraStore, retryDelayMs } from '@/stores/useCameraStore';
-import { createHazardStore } from '@/stores/useHazardStore';
-import { createRouteStore } from '@/stores/useRouteStore';
-import { createSessionStore } from '@/stores/useSessionStore';
-import { createSettingsStore } from '@/stores/useSettingsStore';
-import { createThemeStore } from '@/stores/useThemeStore';
-import { createTripStore } from '@/stores/useTripStore';
+} from '@/models/repositories';
+import { CAMERA_QUERY_TIMEOUT_MS, createCameraStore, retryDelayMs } from '@/models/stores/useCameraStore';
+import { createHazardStore } from '@/models/stores/useHazardStore';
+import { createRouteStore } from '@/models/stores/useRouteStore';
+import { createSessionStore } from '@/models/stores/useSessionStore';
+import { createSettingsStore } from '@/models/stores/useSettingsStore';
+import { createThemeStore } from '@/models/stores/useThemeStore';
+import { createTripStore } from '@/models/stores/useTripStore';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 import { memoryStorage } from '../test-support/memoryStorage';
 

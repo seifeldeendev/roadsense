@@ -1,6 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
-jest.unmock('../src/data/radars/openRadarDatabase');
+jest.unmock('../src/models/repositories/radars/openRadarDatabase');
 
 type FakeDb = {
   getFirstAsync: jest.Mock<() => Promise<{ value: string } | null>>;
@@ -55,9 +55,9 @@ jest.mock('expo-file-system', () => {
 jest.mock('../assets/data/radars_eg.db', () => 1, { virtual: true });
 
 // eslint-disable-next-line import/first
-import { openRadarDatabase } from '../src/data/radars/openRadarDatabase';
+import { openRadarDatabase } from '../src/models/repositories/radars/openRadarDatabase';
 // eslint-disable-next-line import/first
-import { RADAR_SEED_VERSION } from '../src/data/radars/radarSeedVersion';
+import { RADAR_SEED_VERSION } from '../src/models/repositories/radars/radarSeedVersion';
 
 beforeEach(() => {
   mockFs.installedExists = false;

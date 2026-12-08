@@ -1,1 +1,1 @@
-jest.mock('../src/data/radars/openRadarDatabase', () => require('./nodeRadarDatabase'));
+jest.mock('../src/models/repositories/radars/openRadarDatabase', () => require('./nodeRadarDatabase'));

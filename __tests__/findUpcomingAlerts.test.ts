@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import type { Camera, Hazard, Settings } from '../src/domain/entities';
-import { findUpcomingAlerts } from '../src/domain/usecases/drive/findUpcomingAlerts';
-import { DEFAULT_SETTINGS } from '../src/shared/constants';
+import type { Camera, Hazard, Settings } from '../src/models/entities';
+import { findUpcomingAlerts } from '../src/models/logic/drive/findUpcomingAlerts';
+import { DEFAULT_SETTINGS } from '../src/models/utils/constants';
 
 const ORIGIN = { lat: 30.07, lng: 31.338 };
 

@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { ReactNode } from 'react';
-import type { Camera, GeoBounds, Hazard, LatLng, TripPoint } from '@/domain/entities';
-import type { HazardRepository, LocationSource } from '@/domain/repositories';
-import { createDependencies } from '@/data/dependencies';
+import type { Camera, GeoBounds, Hazard, LatLng, TripPoint } from '@/models/entities';
+import type { HazardRepository, LocationSource } from '@/models/repositories';
+import { createDependencies } from '@/models/di/dependencies';
 import {
   CAMERAS_LOADING_MESSAGE,
   CAMERAS_UNAVAILABLE_MESSAGE,
@@ -11,10 +11,10 @@ import {
   LOCATION_FAILED_MESSAGE,
   useDriveModeViewModel,
   WAITING_FOR_GPS_MESSAGE,
-} from '@/features/drive/viewmodels/useDriveModeViewModel';
-import { CAMERA_QUERY_TIMEOUT_MS } from '@/stores/useCameraStore';
-import { createStores } from '@/stores/createStores';
-import { DependenciesProvider } from '@/stores/DependenciesProvider';
+} from '@/viewmodels/drive/useDriveModeViewModel';
+import { CAMERA_QUERY_TIMEOUT_MS } from '@/models/stores/useCameraStore';
+import { createStores } from '@/models/stores/createStores';
+import { DependenciesProvider } from '@/models/di/DependenciesProvider';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 
 const mockSpeak = jest.fn();

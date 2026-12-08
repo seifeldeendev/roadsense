@@ -50,9 +50,8 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('react-native-maps', () => {
   const React = require('react');
   const RN = require('react-native');
-  const make =
-    (testID: string) =>
-    (props: { children?: React.ReactNode; onPress?: unknown; onCalloutPress?: unknown }) => {
+  const make = (testID: string) => {
+    const NativeMapPart = (props: { children?: React.ReactNode; onPress?: unknown; onCalloutPress?: unknown }) => {
       const pressHandlers: { onPress?: () => void } = {};
       if (typeof props.onPress === 'function') {
         pressHandlers.onPress = props.onPress as () => void;
@@ -61,6 +60,9 @@ jest.mock('react-native-maps', () => {
       }
       return React.createElement(RN.View, { testID, ...pressHandlers }, props.children);
     };
+    NativeMapPart.displayName = testID;
+    return NativeMapPart;
+  };
   return {
     __esModule: true,
     default: make('map-view'),
@@ -108,7 +110,7 @@ async function advanceVirtualTime(count = 24, stepMs = 250): Promise<void> {
 }
 
 beforeAll(async () => {
-  require('../src/composition/stores').useSessionStore.setState({
+  require('../src/models/di/production').useSessionStore.setState({
     user: { id: 'user-demo', name: 'Demo Driver', email: 'demo@roadsense.app' },
     hasCompletedOnboarding: true,
     hasHydrated: true,
@@ -146,7 +148,7 @@ test('a new photo and name are saved and shown on the account tab', async () => 
   await fireEvent.changeText(screen.getByDisplayValue('Demo Driver'), 'Seif Saleem');
   await fireEvent.press(screen.getByLabelText('Save changes'));
   await advanceVirtualTime();
-  const { useSessionStore } = require('../src/composition/stores');
+  const { useSessionStore } = require('../src/models/di/production');
   expect(useSessionStore.getState().user).toMatchObject({ name: 'Seif Saleem', avatarUri: 'file:///picked.jpg' });
   expect(screen.getByLabelText('Edit profile, Seif Saleem')).toBeTruthy();
 });

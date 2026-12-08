@@ -1,1 +1,1 @@
-export { default } from '@/features/map/screens/LiveMapScreen';
+export { default } from '@/views/screens/map/LiveMapScreen';

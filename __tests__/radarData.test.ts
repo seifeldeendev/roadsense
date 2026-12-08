@@ -1,15 +1,15 @@
 import { describe, expect, it } from '@jest/globals';
-import type { Camera } from '../src/domain/entities';
-import { parseRadarFeed, type RadarFeed } from '../src/data/radars/parseRadarFeed';
-import { RadarCameraRepository } from '../src/data/radars';
-import { JsonRadarCameraRepository } from '../src/data/radars/JsonRadarCameraRepository';
-import { openRadarDatabase } from '../src/data/radars/openRadarDatabase';
-import { RADAR_SEED_VERSION } from '../src/data/radars/radarSeedVersion';
-import { findUpcomingAlerts } from '../src/domain/usecases/drive/findUpcomingAlerts';
-import { alertTargetFor, fixedPointTitle, isSpeedCamera, nearestPoints } from '../src/domain/usecases/drive/fixedPoints';
-import { nearestSpeedLimit } from '../src/domain/usecases/drive/nearestRoadName';
-import { describeRouteAlerts, getAlertsAlongRoute } from '../src/domain/usecases/routes/getAlertsAlongRoute';
-import { DEFAULT_SETTINGS } from '../src/shared/constants';
+import type { Camera } from '../src/models/entities';
+import { parseRadarFeed, type RadarFeed } from '../src/models/repositories/radars/parseRadarFeed';
+import { RadarCameraRepository } from '../src/models/repositories/radars';
+import { JsonRadarCameraRepository } from '../src/models/repositories/radars/JsonRadarCameraRepository';
+import { openRadarDatabase } from '../src/models/repositories/radars/openRadarDatabase';
+import { RADAR_SEED_VERSION } from '../src/models/repositories/radars/radarSeedVersion';
+import { findUpcomingAlerts } from '../src/models/logic/drive/findUpcomingAlerts';
+import { alertTargetFor, fixedPointTitle, isSpeedCamera, nearestPoints } from '../src/models/logic/drive/fixedPoints';
+import { nearestSpeedLimit } from '../src/models/logic/drive/nearestRoadName';
+import { describeRouteAlerts, getAlertsAlongRoute } from '../src/models/logic/routes/getAlertsAlongRoute';
+import { DEFAULT_SETTINGS } from '../src/models/utils/constants';
 
 // The whole database: every camera lies in this box.
 const EVERYWHERE = { minLat: -90, maxLat: 90, minLng: -180, maxLng: 180 };

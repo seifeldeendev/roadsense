@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { expect, jest, test } from '@jest/globals';
 import { createElement, type ReactNode } from 'react';
-import type { Camera } from '@/domain/entities';
-import { createDependencies } from '@/data/dependencies';
-import { useDriveControlsViewModel } from '@/features/drive/viewmodels/useDriveControlsViewModel';
-import { createStores } from '@/stores/createStores';
-import { DependenciesProvider } from '@/stores/DependenciesProvider';
+import type { Camera } from '@/models/entities';
+import { createDependencies } from '@/models/di/dependencies';
+import { useDriveControlsViewModel } from '@/viewmodels/drive/useDriveControlsViewModel';
+import { createStores } from '@/models/stores/createStores';
+import { DependenciesProvider } from '@/models/di/DependenciesProvider';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 
 jest.mock(
@@ -36,7 +36,7 @@ test('before a drive, the road name follows the route shown on the drive map', a
   await stores.useSettingsStore.persist.rehydrate();
   stores.useSettingsStore.setState({ locationSource: 'demo', showRoadName: true });
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(DependenciesProvider, { dependencies: withCameras, stores, children });
+    createElement(DependenciesProvider, { dependencies: withCameras, stores }, children);
 
   const { result } = await renderHook(() => useDriveControlsViewModel(), { wrapper });
   await waitFor(() => expect(result.current.roadName).toBe('Salah Salem'));

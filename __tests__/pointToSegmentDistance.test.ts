@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { pointToSegmentDistanceM } from '../src/domain/usecases/drive/geo';
+import { pointToSegmentDistanceM } from '../src/models/logic/drive/geo';
 
 const A = { lat: 30.07, lng: 31.335 };
 const B = { lat: 30.08, lng: 31.335 };

@@ -1,12 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
-import type { LatLng } from '@/domain/entities';
-import { JsonRadarCameraRepository } from '@/data/radars/JsonRadarCameraRepository';
-import { parseRadarFeed, type RadarFeed } from '@/data/radars/parseRadarFeed';
-import { WORKING_SET_CONSUMER_RADII_M } from '@/domain/usecases/cameras/cameraRadii';
-import { REFETCH_DISTANCE_M, WORKING_SET_RADIUS_M, WorkingSet } from '@/domain/usecases/cameras/workingSet';
-import { haversineDistanceM } from '@/domain/usecases/drive/geo';
-import { nearestSpeedLimit } from '@/domain/usecases/drive/nearestRoadName';
-import { createRouteSpeedLimitLookup } from '@/features/drive/viewmodels/drivePointHandler';
+import type { LatLng } from '@/models/entities';
+import { JsonRadarCameraRepository } from '@/models/repositories/radars/JsonRadarCameraRepository';
+import { parseRadarFeed, type RadarFeed } from '@/models/repositories/radars/parseRadarFeed';
+import { WORKING_SET_CONSUMER_RADII_M } from '@/models/logic/cameras/cameraRadii';
+import { REFETCH_DISTANCE_M, WORKING_SET_RADIUS_M, WorkingSet } from '@/models/logic/cameras/workingSet';
+import { haversineDistanceM } from '@/models/logic/drive/geo';
+import { nearestSpeedLimit } from '@/models/logic/drive/nearestRoadName';
+import { createRouteSpeedLimitLookup } from '@/viewmodels/drive/drivePointHandler';
 
 // The bug this guards: a screen's radius grows, the working set does not, and
 // markers or alerts quietly disappear at the edge of the set.

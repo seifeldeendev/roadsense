@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import type { Hazard } from '../src/domain/entities';
-import { isHazardExpired } from '../src/domain/usecases/hazards/isHazardExpired';
+import type { Hazard } from '../src/models/entities';
+import { isHazardExpired } from '../src/models/logic/hazards/isHazardExpired';
 
 const ACTIVE_TTL_MS = 3_600_000;
 const now = Date.now();

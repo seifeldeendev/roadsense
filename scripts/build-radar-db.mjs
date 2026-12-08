@@ -4,13 +4,13 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { parseRadarFeed } from '../src/data/radars/parseRadarFeed.ts';
+import { parseRadarFeed } from '../src/models/repositories/radars/parseRadarFeed.ts';
 import schema from './radarSchema.cjs';
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const SOURCE = root('assets/data/radars_eg.json');
 const TARGET = root('assets/data/radars_eg.db');
-const VERSION_FILE = root('src/data/radars/radarSeedVersion.ts');
+const VERSION_FILE = root('src/models/repositories/radars/radarSeedVersion.ts');
 
 const raw = readFileSync(SOURCE);
 // Installed copies are replaced whenever the data or the schema changes.

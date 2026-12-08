@@ -1,1 +1,1 @@
-export { default } from '@/features/auth/screens/SignInScreen';
+export { default } from '@/views/screens/auth/SignInScreen';

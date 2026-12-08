@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { getAlertsAlongRoute } from '../src/domain/usecases/routes/getAlertsAlongRoute';
-import { MOCK_CAMERAS } from '../src/data/mock/cameras';
-import { MOCK_HAZARDS } from '../src/data/mock/hazards';
-import { MOCK_ROUTES, MOCK_DESTINATIONS } from '../src/data/mock/routes';
+import { getAlertsAlongRoute } from '../src/models/logic/routes/getAlertsAlongRoute';
+import { MOCK_CAMERAS } from '../src/models/repositories/mock/cameras';
+import { MOCK_HAZARDS } from '../src/models/repositories/mock/hazards';
+import { MOCK_ROUTES, MOCK_DESTINATIONS } from '../src/models/repositories/mock/routes';
 
 describe('mock route fixtures', () => {
   // Only the first destinations have hand-made road routes; the rest are routed live.

@@ -21,11 +21,39 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint, typecheck and tests before declaring any task done.
+
+## Architecture: MVVM only
+
+RoadSense uses one architectural pattern: **MVVM (Model–View–ViewModel)**. Do not introduce or describe any other pattern. Every file in `src/` belongs to one layer, and dependencies point one way: **View → ViewModel → Model**.
+
+| Put it in | When the code… |
+| --- | --- |
+| `src/models/entities/` | is a plain data type shared across the app (`Camera`, `Trip`, `MapFrame` …) |
+| `src/models/logic/` | is a pure business rule or calculation (no packages, no React) |
+| `src/models/repositories/` | defines a data-source interface or implements one (SQLite/JSON radars, OSRM, location, mocks) |
+| `src/models/services/` | wraps a device API (GPS, speech, haptics, storage, app lifecycle) |
+| `src/models/stores/` | holds app state in a Zustand store built from `Dependencies` |
+| `src/models/utils/` | is a non-UI helper or constant |
+| `src/models/di/` | wires dependencies and stores (`createDependencies`, the production instances, `useStores()`) |
+| `src/viewmodels/<feature>/` | is a hook holding one screen's state, presentation logic and commands (`.ts`, no JSX) |
+| `src/viewmodels/shared/` | is a hook or formatter several viewmodels share |
+| `src/views/screens/<feature>/` | is a screen component |
+| `src/views/components/` | is UI: `ui/` (design kit), `mapkit/` (map primitives), `navigation/`, or `<feature>/` components |
+| `src/views/theme/` | is a design token, theme provider or map style |
+| `__tests__/` | is a test (never colocate tests in `src/`); shared fakes go in `test-support/` |
+
+Rules, enforced by `eslint.config.js` and `__tests__/layerShape.test.ts`:
+
+- Views import only views, viewmodels and entity **types** (`import type … from '@/models/entities'`). A View that needs data, a calculation or an action gets it from its ViewModel. Never import stores, repositories, services, logic or DI into a View.
+- ViewModels import the Model and `viewmodels/shared`, never views and never another feature's viewmodels. They contain no JSX and no UI packages (apart from `router` from `expo-router` for navigation commands).
+- The Model never imports viewmodels, views or `src/app`, and has no `.tsx` files or UI packages. `entities`, `logic` and `utils` import no packages at all. Stores get the outside world only through the `Dependencies` type.
+- New data sources go behind a repository interface and are wired in `src/models/di/dependencies.ts`; tests pass fakes through `createDependencies({...})` and `DependenciesProvider`.
+- Run `npm run typecheck`, `npm run lint` and `npm test` before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Use **Expo Router** for all navigation. Routes live in `src/app/`, which Expo Router requires; it is an entry-point folder, not an architectural layer. Every route file is one line that re-exports a screen: `export { default } from '@/views/screens/<feature>/<Name>Screen';`. `_layout.tsx` files only declare navigators and mount the root providers (`AppDependenciesProvider`); they call no ViewModel and hold no state.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 

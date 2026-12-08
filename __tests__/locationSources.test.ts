@@ -1,7 +1,7 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import * as Location from 'expo-location';
-import { ExpoLocationSource, MockLocationSource } from '@/data/location';
-import { MOCK_TRIPS } from '@/data/mock/trips';
+import { ExpoLocationSource, MockLocationSource } from '@/models/repositories/location';
+import { MOCK_TRIPS } from '@/models/repositories/mock/trips';
 
 jest.mock('expo-location', () => ({
   Accuracy: { BestForNavigation: 6 },

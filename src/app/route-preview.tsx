@@ -1,1 +1,1 @@
-export { default } from '@/features/map/screens/RoutePreviewScreen';
+export { default } from '@/views/screens/map/RoutePreviewScreen';

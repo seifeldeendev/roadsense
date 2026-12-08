@@ -1,8 +1,8 @@
 import { jest } from '@jest/globals';
-import type { Camera, GeoBounds } from '../src/domain/entities';
-import type { CameraRepository } from '../src/domain/repositories';
-import { isSpeedCamera } from '../src/domain/usecases/drive/fixedPoints';
-import { isInBounds } from '../src/domain/usecases/geo/bounds';
+import type { Camera, GeoBounds } from '../src/models/entities';
+import type { CameraRepository } from '../src/models/repositories';
+import { isSpeedCamera } from '../src/models/logic/drive/fixedPoints';
+import { isInBounds } from '../src/models/logic/geo/bounds';
 
 // An in-memory camera repository answering every query over `cameras`; tests
 // override single methods (e.g. a slow getInBounds) where they need to.

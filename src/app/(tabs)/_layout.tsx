@@ -1,8 +1,8 @@
 import { DynamicColorIOS, Platform } from 'react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { darkColors, lightColors } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { darkColors, lightColors } from '@/views/theme/tokens';
+import { useTheme } from '@/views/theme/useTheme';
 
 // Native system tab bar: Liquid Glass on iOS 26+, Material navigation bar on
 // Android. Colours stay within DESIGN.md (ink on canvas, gray when inactive).

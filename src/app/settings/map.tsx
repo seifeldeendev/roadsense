@@ -1,1 +1,1 @@
-export { default } from '@/features/settings/screens/MapLayersScreen';
+export { default } from '@/views/screens/settings/MapLayersScreen';

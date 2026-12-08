@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import type { Destination, PlannedRoute } from '@/domain/entities';
-import type { RouteRepository } from '@/domain/repositories';
-import { OsrmRouteRepository } from '@/data/osrm/OsrmRouteRepository';
+import type { Destination, PlannedRoute } from '@/models/entities';
+import type { RouteRepository } from '@/models/repositories';
+import { OsrmRouteRepository } from '@/models/repositories/osrm/OsrmRouteRepository';
 
 const DESTINATION: Destination = { id: 'dest-x', name: 'X', area: '', lat: 30.3, lng: 31.6 };
 const FROM = { lat: 30.2, lng: 31.5 };

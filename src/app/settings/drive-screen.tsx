@@ -1,1 +1,1 @@
-export { default } from '@/features/settings/screens/DriveScreenSettingsScreen';
+export { default } from '@/views/screens/settings/DriveScreenSettingsScreen';
