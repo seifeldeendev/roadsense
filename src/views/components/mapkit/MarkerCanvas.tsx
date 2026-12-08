@@ -1,0 +1,46 @@
+import { StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { HazardIconName } from '@/views/theme/tokens';
+import { useTheme } from '@/views/theme/useTheme';
+
+const BUBBLE_SIZE = 32;
+const BUBBLE_BORDER = 1.5;
+const GLYPH_SIZE = 18;
+const DIMMED_OPACITY = 0.4;
+
+type MarkerCanvasProps = {
+  icon: HazardIconName;
+  accessibilityLabel: string;
+  dimmed?: boolean;
+};
+
+// The web map's marker bubble (native maps use the bundled PNGs instead).
+export function MarkerCanvas({ icon, accessibilityLabel, dimmed = false }: MarkerCanvasProps) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityLabel={accessibilityLabel}
+      style={[
+        styles.circle,
+        {
+          backgroundColor: colors.canvas,
+          borderColor: colors.ink,
+          opacity: dimmed ? DIMMED_OPACITY : 1,
+        },
+      ]}
+    >
+      <MaterialCommunityIcons name={icon} size={GLYPH_SIZE} color={colors.ink} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  circle: {
+    width: BUBBLE_SIZE,
+    height: BUBBLE_SIZE,
+    borderRadius: BUBBLE_SIZE / 2,
+    borderWidth: BUBBLE_BORDER,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

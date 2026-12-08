@@ -1,1 +1,1 @@
-export { default } from '@/features/trips/screens/TripHistoryScreen';
+export { default } from '@/views/screens/trips/TripHistoryScreen';

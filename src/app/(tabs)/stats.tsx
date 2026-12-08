@@ -1,1 +1,1 @@
-export { default } from '@/features/trips/screens/StatsReplayScreen';
+export { default } from '@/views/screens/trips/StatsReplayScreen';

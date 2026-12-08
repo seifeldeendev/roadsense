@@ -4,96 +4,133 @@ const path = require('path');
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
-// Layer boundaries: imports point inward only. Each zone forbids `target` from
-// importing `from`, apart from `except` (paths relative to `from`).
-// Domain types are the shared vocabulary: every layer may import them, and the
-// layers that may use nothing else from the domain are held to `import type`
-// below (this rule cannot tell type imports from value imports).
-const featureSlices = fs
-  .readdirSync(path.join(__dirname, 'src/features'), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+// RoadSense follows MVVM (Model–View–ViewModel). Dependencies point one way:
+//
+//   src/app (Expo Router entry points) -> View -> ViewModel -> Model
+//
+// - src/models      Model: entities, business logic, repositories, services,
+//                   stores, utilities and the dependency container. No UI.
+// - src/viewmodels  ViewModel: hooks holding screen state, presentation logic
+//                   and commands. No JSX, no views.
+// - src/views       View: screens, components and theme. Declarative UI only;
+//                   it talks to the Model through viewmodels alone.
+// - src/app         Expo Router's file-based routes: thin wrappers that render
+//                   views, plus layouts that mount navigators and providers.
+//
+// Each zone forbids `target` from importing anything under `from` (./src)
+// apart from `except` (paths relative to ./src). Entity types are the shared
+// vocabulary; layers that may use nothing else from the Model are held to
+// `import type` below, since this rule cannot tell type imports from values.
 
-// Shared presentation: the UI kit and the map and navigation primitives. The
-// map and navigation primitives build on the UI kit; never the other way round.
-const sharedPresentation = ['ui', 'map', 'navigation'];
-const usesUiKit = (dir) => (dir === 'ui' ? [] : ['./components/ui']);
-
-// Fire-and-forget UI affordances features may call directly; services that
-// return data the app branches on go through Dependencies instead.
-const featureServices = ['./services/haptics.ts', './services/speech.ts', './services/imagePicker.ts'];
+const featureSlices = (dir) =>
+  fs
+    .readdirSync(path.join(__dirname, dir), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
 
 const zone = (target, except, message) => ({ target, from: './src', except, message });
 
-const routeZone = zone(
-  './src/app',
-  ['./app', './features', './domain'],
-  'Route files only re-export feature screens (src/app may import features).',
-);
+// Shared view building blocks every screen may use.
+const sharedViews = ['./views/components/ui', './views/components/mapkit', './views/components/navigation', './views/theme'];
 
-// Layout files are the composition root: they wire providers, theme and fonts.
-// Reading state to decide what to render is logic and stays out of them.
-const layoutZone = zone(
-  './src/app',
-  ['./app', './features', './domain', './theme', './composition/AppDependenciesProvider.tsx'],
-  'Layout files may wire providers, theme and fonts; state that decides what to render belongs in a feature.',
-);
+const mvvmZones = [
+  // ---- The three layers --------------------------------------------------
+  zone('./src/models', ['./models'], 'Model (src/models) must not import viewmodels, views or app.'),
+  zone(
+    './src/viewmodels',
+    ['./viewmodels', './models'],
+    'ViewModels (src/viewmodels) may import only other viewmodels and the Model; never views or app.',
+  ),
+  zone(
+    './src/views',
+    ['./views', './viewmodels', './models/entities'],
+    'Views (src/views) may import only views, viewmodels and entity types; reach the Model through a viewmodel.',
+  ),
 
-const layerZones = [
-  zone('./src/domain', ['./domain'], 'src/domain imports nothing outside src/domain.'),
-  zone('./src/data', ['./data', './domain', './shared', './services'], 'src/data may import only domain, shared and services.'),
-  // Composition root: builds the production dependencies and stores.
+  // ---- Inside the Model --------------------------------------------------
+  zone('./src/models/entities', ['./models/entities'], 'Entities are plain types and import nothing but entities.'),
   zone(
-    './src/composition',
-    ['./composition', './stores', './domain', './data/dependencies.ts'],
-    'src/composition may import only stores, domain and data/dependencies.',
+    './src/models/logic',
+    ['./models/logic', './models/entities', './models/utils'],
+    'Business logic is pure: it may import only logic, entities and utils.',
+  ),
+  zone('./src/models/utils', ['./models/utils', './models/entities'], 'Model utils may import only entities.'),
+  zone(
+    './src/models/services',
+    ['./models/services', './models/utils', './models/entities', './models/repositories'],
+    'Services wrap device APIs and may import only entities, repository interfaces and utils.',
   ),
   zone(
-    './src/stores',
-    ['./stores', './domain', './shared', './data/dependencies.ts'],
-    'src/stores may import only domain, shared and data/dependencies (DI).',
+    './src/models/repositories',
+    ['./models/repositories', './models/entities', './models/logic', './models/services', './models/utils'],
+    'Repositories may import only entities, logic, services and utils.',
   ),
   zone(
-    './src/features',
-    [
-      './features',
-      './stores',
-      './domain',
-      './shared',
-      './theme',
-      ...sharedPresentation.map((dir) => `./components/${dir}`),
-      ...featureServices,
-    ],
-    'src/features may import stores, domain, shared, theme, shared presentation and the UI-affordance services.',
+    './src/models/stores',
+    ['./models/stores', './models/entities', './models/logic', './models/repositories', './models/utils', './models/di/dependencies.ts'],
+    'Stores may import only entities, logic, repository interfaces, utils and the Dependencies type.',
   ),
-  ...featureSlices.map((slice) => ({
-    target: `./src/features/${slice}`,
-    from: './src/features',
-    except: [`./${slice}`],
-    message: 'A feature slice must not import another slice; move shared presentation to components or shared.',
-  })),
-  zone('./src/services', ['./services', './shared', './domain'], 'src/services may import only shared (and domain types).'),
-  zone('./src/shared', ['./shared', './domain'], 'src/shared imports nothing outside src/shared (and domain types).'),
-  ...sharedPresentation.map((dir) =>
+
+  // ---- Feature slices: one feature never reaches into another -------------
+  ...featureSlices('src/viewmodels')
+    .filter((slice) => slice !== 'shared')
+    .map((slice) => ({
+      target: `./src/viewmodels/${slice}`,
+      from: './src/viewmodels',
+      except: [`./${slice}`, './shared'],
+      message: 'A viewmodel slice may import only itself and viewmodels/shared.',
+    })),
+  ...featureSlices('src/views/screens').map((slice) =>
     zone(
-      `./src/components/${dir}`,
-      [`./components/${dir}`, ...usesUiKit(dir), './theme', './shared', './domain'],
-      `src/components/${dir} may import only ${dir === 'ui' ? '' : 'components/ui, '}theme, shared and domain types.`,
+      `./src/views/screens/${slice}`,
+      [`./views/screens/${slice}`, `./views/components/${slice}`, ...sharedViews, `./viewmodels/${slice}`, './viewmodels/shared', './models/entities'],
+      `Screens in views/screens/${slice} may use their own components, the shared views and viewmodels/${slice}.`,
     ),
   ),
-  zone('./src/theme', ['./theme', './shared', './domain'], 'src/theme may import only shared (and domain types).'),
+  ...featureSlices('src/views/components')
+    .filter((slice) => !sharedViews.includes(`./views/components/${slice}`))
+    .map((slice) =>
+      zone(
+        `./src/views/components/${slice}`,
+        [`./views/components/${slice}`, ...sharedViews, `./viewmodels/${slice}`, './viewmodels/shared', './models/entities'],
+        `Components in views/components/${slice} may use the shared views and viewmodels/${slice}.`,
+      ),
+    ),
 ];
+
+// Route files: only a re-export of a screen (see __tests__/layerShape.test.ts).
+const routeZone = zone('./src/app', ['./app', './views/screens'], 'Route files in src/app only re-export a view screen.');
+
+// Layouts mount navigators, views and the root dependency provider; state that
+// decides what to render belongs in a viewmodel, read by a view.
+const layoutZone = zone(
+  './src/app',
+  ['./app', './views', './models/di/AppDependenciesProvider.ts'],
+  'Layouts may mount navigators, views and the AppDependenciesProvider only.',
+);
 
 // App lifecycle events reach the app through Dependencies (AppLifecycle); only
 // the service behind it touches AppState.
 const APP_STATE_IMPORT = {
   name: 'react-native',
   importNames: ['AppState'],
-  message: 'Use AppLifecycle from Dependencies; only src/services/appLifecycle.ts reads AppState.',
+  message: 'Use AppLifecycle from Dependencies; only src/models/services/appLifecycle.ts reads AppState.',
 };
 
-// Relative or aliased imports of src/domain.
-const DOMAIN_IMPORT = '^(@/|(\\.\\./)+)domain(/|$)';
+// Relative or aliased imports of the Model's entities.
+const ENTITIES_IMPORT = '^(@/models|(\\.\\./)+models)/entities(/|$)';
+
+// Packages that render or navigate: the View's business, never the Model's.
+const UI_PACKAGES = [
+  'react-native$',
+  'react-native-(?!get-random-values)',
+  'expo-router',
+  'expo-(image$|blur|glass-effect|status-bar|splash-screen|symbols|font|system-ui|linear-gradient)',
+  '@expo/(ui|vector-icons)',
+  '@expo-google-fonts/',
+  '@vis\\.gl/',
+  'nativewind',
+];
 
 module.exports = defineConfig([
   expoConfig,
@@ -103,33 +140,28 @@ module.exports = defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'import/no-restricted-paths': ['error', { zones: [...layerZones, routeZone] }],
+      'import/no-restricted-paths': ['error', { zones: [...mvvmZones, routeZone] }],
     },
   },
   {
     files: ['src/app/**/_layout.tsx'],
     rules: {
-      'import/no-restricted-paths': ['error', { zones: [...layerZones, layoutZone] }],
+      'import/no-restricted-paths': ['error', { zones: [...mvvmZones, layoutZone] }],
     },
   },
   {
-    // Outside domain, data, stores and features the domain is vocabulary only.
-    files: [
-      'src/app/**/*.{ts,tsx}',
-      'src/services/**/*.{ts,tsx}',
-      'src/shared/**/*.{ts,tsx}',
-      'src/theme/**/*.{ts,tsx}',
-      ...sharedPresentation.map((dir) => `src/components/${dir}/**/*.{ts,tsx}`),
-    ],
+    // The View sees the Model's entities as types only: values (data, logic,
+    // stores) arrive through a viewmodel.
+    files: ['src/views/**/*.{ts,tsx}', 'src/app/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              regex: DOMAIN_IMPORT,
+              regex: ENTITIES_IMPORT,
               allowTypeImports: true,
-              message: 'Only domain types may be imported here; use `import type`.',
+              message: 'Views may import only entity types from the Model; use `import type`.',
             },
           ],
         },
@@ -138,27 +170,64 @@ module.exports = defineConfig([
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/services/appLifecycle.ts'],
+    ignores: ['src/models/services/appLifecycle.ts'],
     rules: {
       'no-restricted-imports': ['error', { paths: [APP_STATE_IMPORT] }],
     },
   },
   {
-    // The domain is pure TypeScript: it imports nothing but itself. An allowlist,
-    // because a list of banned packages cannot anticipate the next one (scoped
-    // packages slipped past the old one). Relative imports that leave src/domain
-    // are the layer zone's job above. No .tsx here: see __tests__/layerShape.test.ts.
-    files: ['src/domain/**/*.{ts,tsx}'],
-    // Colocated unit tests import the test framework; they are not domain code.
-    ignores: ['src/domain/**/*.test.ts'],
+    // ViewModels hold state and commands for a view; they never render. The
+    // only navigation package they may use is expo-router's imperative router.
+    files: ['src/viewmodels/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [APP_STATE_IMPORT],
+          patterns: [
+            {
+              regex: `^(?!expo-router$)(${UI_PACKAGES.join('|')})`,
+              message: 'ViewModels hold no UI: no React Native components, icons, styling or layout packages.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The Model has no UI at all. Services are the one place that may wrap a
+    // react-native device API (AppState); nothing in the Model renders.
+    files: ['src/models/**/*.{ts,tsx}'],
+    ignores: ['src/models/services/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [APP_STATE_IMPORT],
+          patterns: [
+            {
+              regex: `^(${UI_PACKAGES.join('|')})`,
+              message: 'The Model (src/models) has no UI: no React Native, router, icon or styling packages.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Entities, business logic and utils are pure TypeScript: they import
+    // nothing but the Model's own pure parts. An allowlist, because a list of
+    // banned packages cannot anticipate the next one. Relative imports that
+    // leave these folders are the layer zones' job above.
+    files: ['src/models/{entities,logic,utils}/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              regex: '^(?!\.\.?/|@/domain(/|$))',
-              message: 'src/domain imports nothing but src/domain: no packages, no Node built-ins, no other layer.',
+              regex: '^(?!\\.\\.?/|@/models/(entities|logic|utils)(/|$))',
+              message: 'Entities, logic and utils are pure TypeScript: no packages, no Node built-ins, no other layer.',
             },
           ],
         },
@@ -167,29 +236,33 @@ module.exports = defineConfig([
   },
   {
     // Stores take the outside world through the Dependencies type; building
-    // production dependencies is the composition root's job. Packages are an
-    // allowlist with no exemptions: state (zustand) and React for the provider
-    // and hooks. Platform code (react-native, Expo, AsyncStorage) reaches stores
-    // only through Dependencies (location, lifecycle, storage). Relative paths
-    // are the layer zone's job above.
-    files: ['src/stores/**/*.{ts,tsx}'],
+    // production dependencies is the composition root's job (src/models/di).
+    // Packages are an allowlist: state (zustand) and nothing else. Platform code
+    // reaches stores only through Dependencies (location, lifecycle, storage).
+    files: ['src/models/stores/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: ['../data/dependencies', '@/data/dependencies'].map((name) => ({
+          paths: ['../di/production', '@/models/di/production'].map((name) => ({
             name,
-            importNames: ['productionDependencies', 'createDependencies'],
-            message: 'Stores receive Dependencies; only the composition root builds them.',
+            message: 'Stores receive Dependencies; only the composition root (models/di) builds them.',
           })),
           patterns: [
             {
-              regex: '^(?!\.\.?/|@/(domain|shared|stores)(/|$)|@/data/dependencies$|zustand(/middleware)?$|react$)',
-              message: 'src/stores may use only zustand and react; platform code comes in through Dependencies.',
+              regex: '^(?!\\.\\.?/|@/models/(entities|logic|repositories|stores|utils)(/|$)|@/models/di/dependencies$|zustand(/middleware)?$)',
+              message: 'src/models/stores may use only zustand; platform code comes in through Dependencies.',
             },
           ],
         },
       ],
+    },
+  },
+  {
+    // Node-run files: configs, scripts and Jest support.
+    files: ['*.config.js', 'scripts/**/*.{js,mjs}', 'test-support/**/*.js', 'silenceKnownWarnings.js'],
+    languageOptions: {
+      globals: { __dirname: 'readonly', __filename: 'readonly', require: 'readonly', module: 'writable', process: 'readonly', jest: 'readonly' },
     },
   },
 ]);

@@ -1,7 +1,7 @@
 // DESIGN.md as Tailwind theme. Colours are CSS variables set at the app root
-// from src/theme/tokens.ts (light or dark), so classes follow the theme.
+// from src/views/theme/tokens.ts (light or dark), so classes follow the theme.
 // Spacing, radii and type sizes come from the same scales file as tokens.ts.
-const scales = require('./src/theme/scales.json');
+const scales = require('./src/views/theme/scales.json');
 
 const colorNames = [
   'primary', 'on-primary', 'primary-pressed', 'canvas', 'canvas-soft', 'canvas-softer', 'canvas-glass', 'canvas-frost',

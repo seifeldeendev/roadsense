@@ -1,1 +1,1 @@
-export { default } from '@/features/drive/screens/DriveModeScreen';
+export { default } from '@/views/screens/drive/DriveModeScreen';

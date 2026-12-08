@@ -3,6 +3,15 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
+      "@/models/*": [
+        "./src/models/*"
+      ],
+      "@/viewmodels/*": [
+        "./src/viewmodels/*"
+      ],
+      "@/views/*": [
+        "./src/views/*"
+      ],
       "@/*": [
         "./src/*"
       ],

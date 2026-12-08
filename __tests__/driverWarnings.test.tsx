@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { ReactNode } from 'react';
-import type { Camera, GeoBounds, Hazard, LatLng, TripPoint } from '@/domain/entities';
-import type { HazardRepository, LocationSource } from '@/domain/repositories';
-import { createDependencies } from '@/data/dependencies';
+import type { Camera, GeoBounds, Hazard, LatLng, TripPoint } from '@/models/entities';
+import type { HazardRepository, LocationSource } from '@/models/repositories';
+import { createDependencies } from '@/models/di/dependencies';
 import {
   CAMERAS_LOADING_MESSAGE,
   CAMERAS_UNAVAILABLE_MESSAGE,
@@ -11,10 +11,10 @@ import {
   LOCATION_FAILED_MESSAGE,
   useDriveModeViewModel,
   WAITING_FOR_GPS_MESSAGE,
-} from '@/features/drive/viewmodels/useDriveModeViewModel';
-import { CAMERA_QUERY_TIMEOUT_MS } from '@/stores/useCameraStore';
-import { createStores } from '@/stores/createStores';
-import { DependenciesProvider } from '@/stores/DependenciesProvider';
+} from '@/viewmodels/drive/useDriveModeViewModel';
+import { CAMERA_QUERY_TIMEOUT_MS } from '@/models/stores/useCameraStore';
+import { createStores } from '@/models/stores/createStores';
+import { DependenciesProvider } from '@/models/di/DependenciesProvider';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 
 const mockSpeak = jest.fn();
@@ -68,14 +68,16 @@ const hazards: HazardRepository = {
   getActive: async () => [] as Hazard[],
   report: () => Promise.reject(new Error('not used')),
   vote: () => Promise.reject(new Error('not used')),
+  withdrawVote: () => Promise.reject(new Error('not used')),
 };
 
-// Fresh stores for one test, with the demo source and spoken alerts.
+// Fresh stores for one test, with a GPS fix at START and spoken alerts.
 async function storesFor(dependencies: Parameters<typeof createStores>[0]) {
   const stores = createStores(dependencies);
   // Saved settings load asynchronously; let them land before setting the ones under test.
   await stores.useSettingsStore.persist.rehydrate();
-  stores.useSettingsStore.setState({ locationSource: 'demo', soundMode: 'all', voiceEnabled: true });
+  stores.useSettingsStore.setState({ soundMode: 'all', voiceEnabled: true });
+  stores.useDriveStore.getState().setCurrentLocation(START);
   return stores;
 }
 
@@ -86,7 +88,7 @@ async function startDriving(mode: 'answer' | 'hang' | 'fail' = 'answer') {
   const dependencies = createDependencies({
     hazards,
     cameras: repo.cameras,
-    location: { ...createDependencies({}).location, demo: () => location.source },
+    location: { ...createDependencies({}).location, requestPermission: async () => true, device: () => location.source },
   });
   const stores = await storesFor(dependencies);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -125,7 +127,7 @@ describe('a camera query that hangs is a failure the driver hears about (F12)', 
     const dependencies = createDependencies({
       hazards,
       cameras: repo.cameras,
-      location: { ...createDependencies({}).location, demo: () => location.source },
+      location: { ...createDependencies({}).location, requestPermission: async () => true, device: () => location.source },
     });
     const stores = await storesFor(dependencies);
     const wrapper = ({ children }: { children: ReactNode }) => (

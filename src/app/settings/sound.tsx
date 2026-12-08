@@ -1,1 +1,1 @@
-export { default } from '@/features/settings/screens/SoundVoiceScreen';
+export { default } from '@/views/screens/settings/SoundVoiceScreen';

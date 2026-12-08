@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { expect, jest, test } from '@jest/globals';
 import { createElement, type ReactNode } from 'react';
-import type { AppActivity, AppLifecycle } from '@/domain/repositories';
-import { createDependencies } from '@/data/dependencies';
-import { useCamerasAround } from '@/stores/cameraHooks';
-import { createStores } from '@/stores/createStores';
-import { DependenciesProvider } from '@/stores/DependenciesProvider';
+import type { AppActivity, AppLifecycle } from '@/models/repositories';
+import { createDependencies } from '@/models/di/dependencies';
+import { useCamerasAround } from '@/viewmodels/shared/cameraHooks';
+import { createStores } from '@/models/stores/createStores';
+import { DependenciesProvider } from '@/models/di/DependenciesProvider';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 
 jest.mock(
@@ -27,6 +27,7 @@ function fakeLifecycle() {
 }
 
 // ~3.3 km north of the demo start: past the 2 km refetch distance.
+const FIX = { lat: 30.072, lng: 31.335 };
 const AWAY = (from: { lat: number; lng: number }) => ({ lat: from.lat + 0.03, lng: from.lng });
 
 function setup() {
@@ -34,9 +35,11 @@ function setup() {
   const cameras = fakeCameraRepository([]);
   const dependencies = createDependencies({ cameras, lifecycle: fake.lifecycle });
   const stores = createStores(dependencies);
+  // The phone's GPS fix before any drive.
+  stores.useDriveStore.getState().setCurrentLocation(FIX);
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(DependenciesProvider, { dependencies, stores, children });
-  return { ...fake, cameras, stores, wrapper, demoStart: dependencies.location.demoRoute[0] };
+    createElement(DependenciesProvider, { dependencies, stores }, children);
+  return { ...fake, cameras, stores, wrapper, demoStart: FIX };
 }
 
 test('the working set stops following in the background and refetches for where the phone is on return', async () => {

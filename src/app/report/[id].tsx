@@ -1,1 +1,1 @@
-export { default } from '@/features/map/screens/ReportDetailsScreen';
+export { default } from '@/views/screens/map/ReportDetailsScreen';

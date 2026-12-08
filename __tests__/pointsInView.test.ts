@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { isMinorRegionChange, pointsInView } from '../src/domain/usecases/drive/fixedPoints';
-import type { MapFrame } from '../src/domain/usecases/drive/fitRegion';
+import { isMinorRegionChange, pointsInView } from '../src/models/logic/drive/fixedPoints';
+import type { MapFrame } from '../src/models/entities';
 
 type Point = { id: string; lat: number; lng: number };
 

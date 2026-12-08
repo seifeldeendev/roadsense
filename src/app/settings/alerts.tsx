@@ -1,1 +1,1 @@
-export { default } from '@/features/drive/screens/AlertSettingsScreen';
+export { default } from '@/views/screens/drive/AlertSettingsScreen';

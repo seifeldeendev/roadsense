@@ -50,9 +50,8 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('react-native-maps', () => {
   const React = require('react');
   const RN = require('react-native');
-  const make =
-    (testID: string) =>
-    (props: { children?: React.ReactNode; onPress?: unknown; onCalloutPress?: unknown }) => {
+  const make = (testID: string) => {
+    const NativeMapPart = (props: { children?: React.ReactNode; onPress?: unknown; onCalloutPress?: unknown }) => {
       const pressHandlers: { onPress?: () => void } = {};
       if (typeof props.onPress === 'function') {
         pressHandlers.onPress = props.onPress as () => void;
@@ -61,6 +60,9 @@ jest.mock('react-native-maps', () => {
       }
       return React.createElement(RN.View, { testID, ...pressHandlers }, props.children);
     };
+    NativeMapPart.displayName = testID;
+    return NativeMapPart;
+  };
   return {
     __esModule: true,
     default: make('map-view'),
@@ -105,7 +107,7 @@ let renderResult: { getPathname: () => string };
 beforeAll(async () => {
   // Routing falls back to the mock routes, so tests never call the live routing service.
   globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline in tests'))) as unknown as typeof fetch;
-  require('../src/composition/stores').useSessionStore.setState({
+  require('../src/models/di/production').useSessionStore.setState({
     user: { id: 'driver-demo', name: 'Demo driver', email: 'demo@roadsense.app' },
     hasCompletedOnboarding: true,
     hasHydrated: true,
@@ -142,7 +144,7 @@ test('"New alert" opens the report sheet with the four hazard types', async () =
 });
 
 test('choosing "Muted" in the sound menu updates the sound mode', async () => {
-  const { useSettingsStore } = require('../src/composition/stores');
+  const { useSettingsStore } = require('../src/models/di/production');
   expect(useSettingsStore.getState().soundMode).toBe('all');
   await fireEvent.press(screen.getByLabelText('Sound'));
   await fireEvent.press(screen.getByLabelText('Muted'));
@@ -150,7 +152,7 @@ test('choosing "Muted" in the sound menu updates the sound mode', async () => {
 });
 
 test('"Other options" toggles satellite view', async () => {
-  const { useSettingsStore } = require('../src/composition/stores');
+  const { useSettingsStore } = require('../src/models/di/production');
   await fireEvent.press(screen.getByLabelText('Other options'));
   await fireEvent.press(screen.getAllByLabelText('Satellite view')[0]);
   expect(useSettingsStore.getState().mapType).toBe('satellite');
@@ -188,7 +190,7 @@ test('tapping the map outside the planner closes it', async () => {
 });
 
 test('the Account tab opens settings pages that hide map layers and screen parts', async () => {
-  const { useSettingsStore } = require('../src/composition/stores');
+  const { useSettingsStore } = require('../src/models/di/production');
   await testRouter.push('/account');
   await advanceVirtualTime();
   expect(screen.getByText('Demo driver')).toBeTruthy();
@@ -208,7 +210,7 @@ test('the Account tab opens settings pages that hide map layers and screen parts
 });
 
 test('the alert panel shows the countdown distance and warning progress', async () => {
-  const { useDriveStore } = require('../src/composition/stores');
+  const { useDriveStore } = require('../src/models/di/production');
   useDriveStore.setState({
     activeAlert: {
       kind: 'camera',

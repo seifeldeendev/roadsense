@@ -50,9 +50,8 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('react-native-maps', () => {
   const React = require('react');
   const RN = require('react-native');
-  const make =
-    (testID: string) =>
-    (props: { children?: React.ReactNode; onPress?: unknown; onCalloutPress?: unknown }) => {
+  const make = (testID: string) => {
+    const NativeMapPart = (props: { children?: React.ReactNode; onPress?: unknown; onCalloutPress?: unknown }) => {
       const pressHandlers: { onPress?: () => void } = {};
       if (typeof props.onPress === 'function') {
         pressHandlers.onPress = props.onPress as () => void;
@@ -61,6 +60,9 @@ jest.mock('react-native-maps', () => {
       }
       return React.createElement(RN.View, { testID, ...pressHandlers }, props.children);
     };
+    NativeMapPart.displayName = testID;
+    return NativeMapPart;
+  };
   return {
     __esModule: true,
     default: make('map-view'),
@@ -106,7 +108,7 @@ let renderResult: { getPathname: () => string };
 beforeAll(async () => {
   // Routing falls back to the mock routes, so tests never call the live routing service.
   globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline in tests'))) as unknown as typeof fetch;
-  require('../src/composition/stores').useSessionStore.setState({
+  require('../src/models/di/production').useSessionStore.setState({
     user: { id: 'driver-demo', name: 'Demo driver', email: 'demo@roadsense.app' },
     hasCompletedOnboarding: true,
     hasHydrated: true,

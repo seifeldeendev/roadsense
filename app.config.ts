@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 
 const { expo } = require('./app.json') as { expo: ExpoConfig };
 
-const googleMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? '';
+const googleMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
 
 // Android draws Google Maps: the react-native-maps plugin writes the key into
 // the Android manifest. iPhone uses Apple Maps (no key). Web reads the same

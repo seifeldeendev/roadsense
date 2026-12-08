@@ -9,8 +9,12 @@ type TriggerProps = { name: string; children?: ReactNode };
 function Trigger(_props: TriggerProps) {
   return null;
 }
-Trigger.Label = (_props: { children?: ReactNode }) => null;
-Trigger.Icon = (_props: object) => null;
+Trigger.Label = function TriggerLabel(_props: { children?: ReactNode }) {
+  return null;
+};
+Trigger.Icon = function TriggerIcon(_props: object) {
+  return null;
+};
 
 function NativeTabs({ children }: { children?: ReactNode }) {
   return (

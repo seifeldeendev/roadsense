@@ -1,1 +1,1 @@
-export { default } from '@/features/settings/screens/ProfileScreen';
+export { default } from '@/views/screens/settings/ProfileScreen';

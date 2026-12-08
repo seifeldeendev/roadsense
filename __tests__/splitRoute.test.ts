@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { splitRoute } from '../src/domain/usecases/routes/splitRoute';
+import { splitRoute } from '../src/models/logic/routes/splitRoute';
 
 describe('splitRoute', () => {
   const route = ['a', 'b', 'c', 'd'];

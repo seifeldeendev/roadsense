@@ -1,22 +1,23 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { useEffect, type ReactNode } from 'react';
-import type { Camera, GeoBounds, Hazard, Trip } from '@/domain/entities';
-import type { CameraRepository, Geocoder, HazardRepository, LocationSource, TripRepository } from '@/domain/repositories';
-import { createDependencies, type Dependencies } from '@/data/dependencies';
-import { usePlaceSearch } from '@/features/drive/viewmodels/plannerHooks';
-import { useSessionGateViewModel } from '@/features/auth/viewmodels/useSessionGateViewModel';
-import { useAlertSettingsViewModel } from '@/features/drive/viewmodels/useAlertSettingsViewModel';
-import { CAMERAS_UNAVAILABLE_MESSAGE, useDriveModeViewModel } from '@/features/drive/viewmodels/useDriveModeViewModel';
-import { useLiveMapViewModel } from '@/features/map/viewmodels/useLiveMapViewModel';
-import { useReportDetailsViewModel } from '@/features/map/viewmodels/useReportDetailsViewModel';
-import { useRoutePreviewViewModel } from '@/features/map/viewmodels/useRoutePreviewViewModel';
-import { useStatsReplayViewModel } from '@/features/trips/viewmodels/useStatsReplayViewModel';
-import { useTripDetailsViewModel } from '@/features/trips/viewmodels/useTripDetailsViewModel';
-import { useTripHistoryViewModel } from '@/features/trips/viewmodels/useTripHistoryViewModel';
-import { CAMERA_QUERY_TIMEOUT_MS } from '@/stores/useCameraStore';
-import { createStores } from '@/stores/createStores';
-import { DependenciesProvider, useStores } from '@/stores/DependenciesProvider';
+import type { Camera, GeoBounds, Hazard, Trip } from '@/models/entities';
+import type { CameraRepository, Geocoder, HazardRepository, LocationSource, TripRepository } from '@/models/repositories';
+import { createDependencies, type Dependencies } from '@/models/di/dependencies';
+import { usePlaceSearch } from '@/viewmodels/shared/usePlaceSearch';
+import { useSessionGateViewModel } from '@/viewmodels/auth/useSessionGateViewModel';
+import { useAlertSettingsViewModel } from '@/viewmodels/drive/useAlertSettingsViewModel';
+import { CAMERAS_UNAVAILABLE_MESSAGE, useDriveModeViewModel } from '@/viewmodels/drive/useDriveModeViewModel';
+import { useLiveMapViewModel } from '@/viewmodels/map/useLiveMapViewModel';
+import { useReportDetailsViewModel } from '@/viewmodels/map/useReportDetailsViewModel';
+import { useRoutePreviewViewModel } from '@/viewmodels/map/useRoutePreviewViewModel';
+import { useStatsReplayViewModel } from '@/viewmodels/trips/useStatsReplayViewModel';
+import { useTripDetailsViewModel } from '@/viewmodels/trips/useTripDetailsViewModel';
+import { useTripHistoryViewModel } from '@/viewmodels/trips/useTripHistoryViewModel';
+import { CAMERA_QUERY_TIMEOUT_MS } from '@/models/stores/useCameraStore';
+import { createStores } from '@/models/stores/createStores';
+import { DEFAULT_MAP_CENTER } from '@/models/utils/constants';
+import { DependenciesProvider, useStores } from '@/models/di/DependenciesProvider';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 
 const mockSpeak = jest.fn();
@@ -63,6 +64,7 @@ function slowRepositories() {
   const trips: TripRepository = {
     list: jest.fn(() => new Promise<Trip[]>((resolve) => (releaseTrips = () => resolve([TRIP])))),
     getById: jest.fn(async () => TRIP),
+    save: jest.fn(async (t: Trip) => t),
   };
   const hazards: HazardRepository = {
     ...fakeHazards(),
@@ -75,6 +77,7 @@ const fakeHazards = (): HazardRepository => ({
   getActive: jest.fn(async () => [HAZARD]),
   report: jest.fn(async () => HAZARD),
   vote: jest.fn(async (id: string, stillThere: boolean) => ({ ...HAZARD, id, confirmations: HAZARD.confirmations + (stillThere ? 1 : 0) })),
+  withdrawVote: jest.fn(async (id: string) => ({ ...HAZARD, id })),
 });
 
 // A test that fails while on fake timers must not leave them (or their
@@ -137,7 +140,7 @@ describe('a screen does not start a second fetch while one is in flight', () => 
 
 describe('view models read their stores through the provider', () => {
   it('trip history lists the trips the injected repository returns', async () => {
-    const trips: TripRepository = { list: jest.fn(async () => [TRIP]), getById: jest.fn(async () => TRIP) };
+    const trips: TripRepository = { list: jest.fn(async () => [TRIP]), getById: jest.fn(async () => TRIP), save: jest.fn(async (t: Trip) => t) };
     const { result } = await renderHook(() => useTripHistoryViewModel(), {
       wrapper: wrapperFor(createDependencies({ trips })),
     });
@@ -172,15 +175,16 @@ describe('the planner searches through the injected geocoder', () => {
       search: jest.fn(async () => [place]),
       describe: jest.fn(async () => null),
     };
-    const { result } = await renderHook(() => usePlaceSearch('Cairo Tow'), {
+    const { result } = await renderHook(() => usePlaceSearch('Cairo Tow', { lat: 30.0444, lng: 31.2357 }), {
       wrapper: wrapperFor(createDependencies({ geocoder })),
     });
     expect(geocoder.search).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
-    expect(geocoder.search).toHaveBeenCalledWith('Cairo Tow');
-    expect(result.current).toEqual([place]);
+    // Biased to the driver's rough position (rounded so small moves don't re-search).
+    expect(geocoder.search).toHaveBeenCalledWith('Cairo Tow', { lat: 30.04, lng: 31.24 });
+    expect(result.current).toEqual({ results: [place], searching: false, error: null });
   });
 });
 
@@ -253,7 +257,7 @@ describe('one-off camera queries', () => {
 
   it('trip details resolves its camera markers by id', async () => {
     const trip: Trip = { ...TRIP, alerts: [{ kind: 'camera', refId: ON_ROUTE.id, ts: 500, distanceM: 300 }] };
-    const trips: TripRepository = { list: jest.fn(async () => [trip]), getById: jest.fn(async () => trip) };
+    const trips: TripRepository = { list: jest.fn(async () => [trip]), getById: jest.fn(async () => trip), save: jest.fn(async (t: Trip) => t) };
     const cameras = fakeCameraRepository([ON_ROUTE, FAR]);
     const { result } = await renderHook(() => useTripDetailsViewModel(trip.id), {
       wrapper: wrapperFor(createDependencies({ trips, cameras, hazards: fakeHazards() })),
@@ -288,7 +292,7 @@ describe('cameras around the driver (working set) and around a panned view (quer
 
   it('a pan away from the working set queries the view and keeps the old markers until it answers', async () => {
     const dependencies = createDependencies({ hazards: fakeHazards() });
-    const start = dependencies.location.demoRoute[0];
+    const start = DEFAULT_MAP_CENTER;
     const HERE: Camera = { ...CAMERA, id: 'cam-here', lat: start.lat, lng: start.lng };
     // ~55 km north: outside the 12 km working set.
     const THERE: Camera = { ...CAMERA, id: 'cam-there', lat: start.lat + 0.5, lng: start.lng };
@@ -327,8 +331,11 @@ describe('a camera lookup that hangs on the Live Map (audit F15)', () => {
       getInBounds: jest.fn(() => new Promise<Camera[]>(() => undefined)),
     });
     const dependencies = createDependencies({ hazards: fakeHazards(), cameras });
+    const stores = createStores(dependencies);
+    // The phone has a fix, so a working set is fetched for it.
+    stores.useDriveStore.getState().setCurrentLocation({ lat: 30.072, lng: 31.335 });
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <DependenciesProvider dependencies={dependencies}>{children}</DependenciesProvider>
+      <DependenciesProvider dependencies={dependencies} stores={stores}>{children}</DependenciesProvider>
     );
     const { result } = await renderHook(() => useLiveMapViewModel(), { wrapper });
     await act(() => jest.advanceTimersByTimeAsync(0));

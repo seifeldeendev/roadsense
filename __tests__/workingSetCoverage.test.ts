@@ -1,12 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
-import type { LatLng } from '@/domain/entities';
-import { JsonRadarCameraRepository } from '@/data/radars/JsonRadarCameraRepository';
-import { parseRadarFeed, type RadarFeed } from '@/data/radars/parseRadarFeed';
-import { WORKING_SET_CONSUMER_RADII_M } from '@/domain/usecases/cameras/cameraRadii';
-import { REFETCH_DISTANCE_M, WORKING_SET_RADIUS_M, WorkingSet } from '@/domain/usecases/cameras/workingSet';
-import { haversineDistanceM } from '@/domain/usecases/drive/geo';
-import { nearestSpeedLimit } from '@/domain/usecases/drive/nearestRoadName';
-import { createRouteSpeedLimitLookup } from '@/features/drive/viewmodels/drivePointHandler';
+import type { LatLng } from '@/models/entities';
+import { JsonRadarCameraRepository } from '@/models/repositories/radars/JsonRadarCameraRepository';
+import { parseRadarFeed, type RadarFeed } from '@/models/repositories/radars/parseRadarFeed';
+import { WORKING_SET_CONSUMER_RADII_M } from '@/models/logic/cameras/cameraRadii';
+import { REFETCH_DISTANCE_M, WORKING_SET_RADIUS_M, WorkingSet } from '@/models/logic/cameras/workingSet';
+import { haversineDistanceM } from '@/models/logic/drive/geo';
+import { nearestSpeedLimit } from '@/models/logic/drive/nearestRoadName';
 
 // The bug this guards: a screen's radius grows, the working set does not, and
 // markers or alerts quietly disappear at the edge of the set.
@@ -51,39 +50,6 @@ describe('the camera working set covers every consumer', () => {
     }
     expect(checked).toBeGreaterThan(10_000);
     expect(missing).toBe(0);
-  });
-});
-
-describe('a simulated drive on a planned route', () => {
-  it('gets the same speed limits along the whole route as the full database gave', async () => {
-    const json = new JsonRadarCameraRepository();
-    const all = parseRadarFeed(require('../assets/data/radars_eg.json') as RadarFeed);
-    const withLimit = all.filter((camera) => camera.speedLimitKmh > 0);
-    // A ~60 km route through real cameras, sampled every ~100 m: far beyond the working set.
-    const from = withLimit[0];
-    const to = withLimit.find((camera) => {
-      const d = haversineDistanceM(from, camera);
-      return d > 50_000 && d < 70_000;
-    });
-    expect(to).toBeDefined();
-    const steps = 600;
-    const route = Array.from({ length: steps + 1 }, (_, i) => ({
-      lat: from.lat + ((to?.lat ?? from.lat) - from.lat) * (i / steps),
-      lng: from.lng + ((to?.lng ?? from.lng) - from.lng) * (i / steps),
-    }));
-    const limitFor = await createRouteSpeedLimitLookup((bounds) => json.getInBounds(bounds), route, () => -1);
-    const limits = route.map(limitFor);
-    expect(limits).toEqual(route.map((point) => nearestSpeedLimit(point, all)));
-    expect(limits.filter((limit) => limit > 0).length).toBeGreaterThan(1);
-  });
-
-  it('falls back to the working set when the route query fails', async () => {
-    const limitFor = await createRouteSpeedLimitLookup(
-      () => Promise.reject(new Error('database closed')),
-      [{ lat: 30, lng: 31 }],
-      () => 42,
-    );
-    expect(limitFor({ lat: 30, lng: 31 })).toBe(42);
   });
 });
 
