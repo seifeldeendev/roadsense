@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { Marker } from 'react-native-maps';
 import { useTheme } from '@/views/theme/useTheme';
-import { CENTRE } from './markerImage';
+import { SolidMarkerCanvas } from './MarkerCanvas';
+import { CENTRE, usesImageMarkers } from './markerImage';
 import { markerImages } from './markerImages';
 
 type PinMarkerProps = {
@@ -14,6 +15,13 @@ type PinMarkerProps = {
 // The chosen destination.
 export const PinMarker = memo(function PinMarker({ lat, lng, accessibilityLabel, onPress }: PinMarkerProps) {
   const { scheme } = useTheme();
+  if (!usesImageMarkers()) {
+    return (
+      <Marker coordinate={{ latitude: lat, longitude: lng }} anchor={CENTRE} onPress={onPress}>
+        <SolidMarkerCanvas icon="flag-checkered" size={32} glyphSize={18} accessibilityLabel={accessibilityLabel} />
+      </Marker>
+    );
+  }
   return (
     <Marker
       coordinate={{ latitude: lat, longitude: lng }}

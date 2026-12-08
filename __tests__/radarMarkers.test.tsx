@@ -1,8 +1,9 @@
 // Regression: radar markers must be drawn on the map at first open, with no GPS
-// fix (central Cairo), as native image markers: a bundled PNG, no React child
-// views to snapshot (those came out blank on Android) and no view tracking.
+// fix (central Cairo): as bubble views on iPhone (Apple Maps shows them
+// directly), and on Android as native image markers: a bundled PNG, no React
+// child views to snapshot (those came out blank there) and no view tracking.
 import { act, screen } from '@testing-library/react-native';
-import { expect, jest, test } from '@jest/globals';
+import { afterEach, expect, jest, test } from '@jest/globals';
 import { renderRouter } from 'expo-router/testing-library';
 import { markerImages } from '@/views/components/mapkit/markerImages';
 import type React from 'react';
@@ -129,7 +130,7 @@ async function advance(ms: number): Promise<void> {
   }
 }
 
-test('radar markers are on the map at first open with no GPS fix, as native image markers', async () => {
+async function openDriveTabWithoutFix() {
   globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline in tests'))) as unknown as typeof fetch;
   const production = require('../src/models/di/production');
   production.useSessionStore.setState({
@@ -139,8 +140,28 @@ test('radar markers are on the map at first open with no GPS fix, as native imag
   });
   await renderRouter({ appDir: 'src/app', overrides: {} }, { initialUrl: '/drive' });
   await advance(6000);
-
   expect(production.useDriveStore.getState().currentLocation).toBeNull();
+}
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+test('iPhone: radar markers are on the map at first open with no GPS fix, as bubble views', async () => {
+  await openDriveTabWithoutFix();
+  const radars = radarMarkers();
+  expect(radars.length).toBeGreaterThan(0);
+  for (const marker of radars) {
+    // Apple Maps shows the marker's view itself, so it keeps the bubble view.
+    expect(marker.props.markerImage).toBeUndefined();
+    expect(marker.children).toHaveLength(1);
+  }
+  expect(screen.getAllByLabelText(/^(Speed camera|Average speed camera|Red light camera|Police|Speed bump)/).length).toBeGreaterThan(0);
+});
+
+test('Android: radar markers are on the map at first open with no GPS fix, as native image markers', async () => {
+  jest.spyOn(require('../src/views/components/mapkit/markerImage'), 'usesImageMarkers').mockReturnValue(true);
+  await openDriveTabWithoutFix();
   const radars = radarMarkers();
   expect(radars.length).toBeGreaterThan(0);
   for (const marker of radars) {
