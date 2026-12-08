@@ -14,7 +14,8 @@ type MarkerCanvasProps = {
   dimmed?: boolean;
 };
 
-// The web map's marker bubble (native maps use the bundled PNGs instead).
+// The camera/hazard bubble drawn as views: the marker on iPhone (Apple Maps shows
+// marker views directly) and on the web map. Android uses the bundled PNGs.
 export function MarkerCanvas({ icon, accessibilityLabel, dimmed = false }: MarkerCanvasProps) {
   const { colors } = useTheme();
   return (
@@ -34,12 +35,37 @@ export function MarkerCanvas({ icon, accessibilityLabel, dimmed = false }: Marke
   );
 }
 
+type SolidMarkerCanvasProps = {
+  icon: 'navigation' | 'flag-checkered';
+  size: number;
+  glyphSize: number;
+  accessibilityLabel: string;
+};
+
+// The driver's puck and the destination pin as views (iPhone): a solid ink disc
+// with a canvas-coloured glyph.
+export function SolidMarkerCanvas({ icon, size, glyphSize, accessibilityLabel }: SolidMarkerCanvasProps) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityLabel={accessibilityLabel}
+      style={[styles.solid, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.ink }]}
+    >
+      <MaterialCommunityIcons name={icon} size={glyphSize} color={colors.onPrimary} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   circle: {
     width: BUBBLE_SIZE,
     height: BUBBLE_SIZE,
     borderRadius: BUBBLE_SIZE / 2,
     borderWidth: BUBBLE_BORDER,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  solid: {
     alignItems: 'center',
     justifyContent: 'center',
   },

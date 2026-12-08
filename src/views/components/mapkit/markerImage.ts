@@ -1,7 +1,15 @@
-import type { ImageRequireSource } from 'react-native';
+import { Platform, type ImageRequireSource } from 'react-native';
 import type { HazardIconName } from '@/views/theme/tokens';
 import type { ThemeScheme } from '@/views/theme/useTheme';
 import { markerImages, type MarkerImageName } from './markerImages';
+
+// Android draws markers from the bundled PNGs: Google Maps there snapshots a
+// marker's React views into a bitmap, which came out blank. Apple Maps on iPhone
+// shows marker views directly, so iPhone keeps the view markers. Read at render
+// time so tests can switch platforms.
+export function usesImageMarkers(): boolean {
+  return Platform.OS === 'android';
+}
 
 // Markers are anchored at their centre.
 export const CENTRE = { x: 0.5, y: 0.5 };
