@@ -30,8 +30,8 @@ export function RoadMap({ ref }: RoadMapProps) {
 }
 
 type OverlayProps = {
-  onPress?: () => void;
-  onCalloutPress?: () => void;
+  onPress?: ((id: string) => void) | (() => void);
+  onCalloutPress?: ((id: string) => void) | (() => void);
 };
 
 function NoOverlay(_props: OverlayProps) {

@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppButton, AppText, EmptyState, GlassSurface, IconButton } from '@/views/components/ui';
+import { AppButton, AppText, EmptyState, FormErrorNote, GlassSurface, IconButton } from '@/views/components/ui';
 import { alertIcon, rounded, spacing, type HazardIconName } from '@/views/theme/tokens';
 import { useTheme } from '@/views/theme/useTheme';
 import { LimitBadge } from '../../components/drive/LimitBadge';
@@ -80,6 +80,7 @@ export default function AlertOverlayScreen() {
         {vm.alertKind === 'hazard' && vm.hazard !== null && vm.reportedLine !== null && (
           <StillThereSection hasVoted={vm.hasVoted} reportedLine={vm.reportedLine} onVote={vm.onVote} />
         )}
+        {vm.alertKind === 'hazard' && vm.voteError !== null ? <FormErrorNote message={vm.voteError} /> : null}
       </GlassSurface>
     </View>
   );

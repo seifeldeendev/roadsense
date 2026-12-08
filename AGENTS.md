@@ -31,8 +31,8 @@ RoadSense uses one architectural pattern: **MVVM (Model–View–ViewModel)**. D
 | --- | --- |
 | `src/models/entities/` | is a plain data type shared across the app (`Camera`, `Trip`, `MapFrame` …) |
 | `src/models/logic/` | is a pure business rule or calculation (no packages, no React) |
-| `src/models/repositories/` | defines a data-source interface or implements one (SQLite/JSON radars, OSRM, location, mocks) |
-| `src/models/services/` | wraps a device API (GPS, speech, haptics, storage, app lifecycle) |
+| `src/models/repositories/` | defines a data-source interface or implements one (SQLite/JSON radars, OSRM, Supabase, Photon place search, device GPS) |
+| `src/models/services/` | wraps a device or platform API (GPS, speech, haptics, storage, app lifecycle, links, GA4 analytics) |
 | `src/models/stores/` | holds app state in a Zustand store built from `Dependencies` |
 | `src/models/utils/` | is a non-UI helper or constant |
 | `src/models/di/` | wires dependencies and stores (`createDependencies`, the production instances, `useStores()`) |
@@ -41,7 +41,7 @@ RoadSense uses one architectural pattern: **MVVM (Model–View–ViewModel)**. D
 | `src/views/screens/<feature>/` | is a screen component |
 | `src/views/components/` | is UI: `ui/` (design kit), `mapkit/` (map primitives), `navigation/`, or `<feature>/` components |
 | `src/views/theme/` | is a design token, theme provider or map style |
-| `__tests__/` | is a test (never colocate tests in `src/`); shared fakes go in `test-support/` |
+| `__tests__/` | is a test (never colocate tests in `src/`); shared fakes go in `test-support/` or `__tests__/support/` — mock data, fake repositories and fake location sources never live in `src/` |
 
 Rules, enforced by `eslint.config.js` and `__tests__/layerShape.test.ts`:
 

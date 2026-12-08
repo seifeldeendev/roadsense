@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { router } from 'expo-router';
 import type { Trip, TripPoint, SpeedStatus } from '@/models/entities';
 import { getSpeedStatus } from '@/models/logic/drive/getSpeedStatus';
 import {
@@ -35,8 +34,6 @@ export type ReplayControls = {
   rate: ReplayRate;
   setRate: (rate: ReplayRate) => void;
   onSeek: (fraction: number) => void;
-  canReplayInDrive: boolean;
-  replayInDrive: () => void;
 };
 
 export type StatsReplayViewModel = {
@@ -58,7 +55,7 @@ export type StatsReplayViewModel = {
 };
 
 export function useStatsReplayViewModel(initialTripId: string | undefined): StatsReplayViewModel {
-  const { useNavigationStore, useSettingsStore, useTripStore } = useStores();
+  const { useSettingsStore, useTripStore } = useStores();
   const trips = useTripStore((state) => state.trips);
   const isLoading = useTripStore((state) => state.isLoading);
   const error = useTripStore((state) => state.error);
@@ -70,7 +67,6 @@ export function useStatsReplayViewModel(initialTripId: string | undefined): Stat
   const replay = useTripStore((state) => state.replay);
   const selectReplayTrip = useTripStore((state) => state.selectReplayTrip);
   const setRate = useTripStore((state) => state.setRate);
-  const setDriveRoutePoints = useNavigationStore((state) => state.setDriveRoutePoints);
   const seek = useTripStore((state) => state.seek);
   const amberThresholdPct = useSettingsStore((state) => state.amberThresholdPct);
 
@@ -158,12 +154,6 @@ export function useStatsReplayViewModel(initialTripId: string | undefined): Stat
     seek(index);
   }, [replay.tripId, trips, seek]);
 
-  const replayInDrive = useCallback(() => {
-    if (selectedTrip === null) return;
-    setDriveRoutePoints(selectedTrip.points);
-    router.navigate('/drive');
-  }, [selectedTrip, setDriveRoutePoints]);
-
   const elapsedLabel = selectedTrip === null
     ? mmss(0)
     : mmss(Math.round((pointTs(selectedTrip, replay.index) - pointTs(selectedTrip, 0)) / 1000));
@@ -186,8 +176,6 @@ export function useStatsReplayViewModel(initialTripId: string | undefined): Stat
     rate: replay.rate,
     setRate,
     onSeek,
-    canReplayInDrive: selectedTrip !== null,
-    replayInDrive,
   };
 
   return {

@@ -1,6 +1,6 @@
 export type { AlertKind, CameraType, HazardKind, HazardType } from './hazard-type';
-export type { User } from './user';
-export type { AlertTarget, LocationSourceKind, MapType, Settings, SoundMode } from './settings';
+export type { Gender, SignUpDetails, User, UsernameCheck } from './user';
+export type { AlertTarget, MapType, Settings, SoundMode } from './settings';
 export type { Camera } from './camera';
 export type { Hazard } from './hazard';
 export type { LatLng } from './latlng';

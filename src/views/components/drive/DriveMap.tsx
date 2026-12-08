@@ -5,6 +5,7 @@ import {
   RoadMap,
   RouteLine,
   UserMarker,
+  useMarkerList,
   type RoadMapHandle,
 } from '@/views/components/mapkit';
 import type { Camera, Hazard, LatLng, MapType, MapFrame } from '@/models/entities';
@@ -51,6 +52,9 @@ export function DriveMap({
 }: DriveMapProps) {
   const mapRef = useRef<RoadMapHandle | null>(null);
   const followPoint = isDriving && position !== null ? { ...position, heading } : null;
+  // Capped and in a stable order, so GPS ticks don't reorder (and re-create) markers.
+  const cameraMarkers = useMarkerList(cameras);
+  const hazardMarkers = useMarkerList(hazards);
 
   useEffect(() => {
     if (!isDriving) mapRef.current?.fit(idleFitCoords);
@@ -68,9 +72,10 @@ export function DriveMap({
       onRegionChange={onRegionChange}
     >
       <RouteLine driven={drivenRoute} remaining={remainingRoute} />
-      {cameras.map((camera) => (
+      {cameraMarkers.map((camera) => (
         <CameraMarker
           key={camera.id}
+          id={camera.id}
           lat={camera.lat}
           lng={camera.lng}
           roadName={camera.roadName}
@@ -78,13 +83,14 @@ export function DriveMap({
           type={camera.type}
         />
       ))}
-      {hazards.map((hazard) => (
+      {hazardMarkers.map((hazard) => (
         <HazardMarker
           key={hazard.id}
+          id={hazard.id}
           lat={hazard.lat}
           lng={hazard.lng}
           kind={hazard.type}
-          onCalloutPress={() => onOpenHazard(hazard.id)}
+          onCalloutPress={onOpenHazard}
         />
       ))}
       {followPoint !== null ? (

@@ -16,6 +16,7 @@ type RouteSummaryCardProps = {
   detailLabel: string;
   alerts: RouteAlert[];
   onStart: () => void;
+  onOpenInGoogleMaps: () => void;
   onClose: () => void;
 };
 
@@ -57,13 +58,19 @@ export function RouteSummaryCard(props: RouteSummaryCardProps) {
         </View>
       ))}
 
-      <View className="mt-md">
+      <View className="mt-md gap-sm">
         <AppButton
           title="Start drive"
           variant="large"
           onPress={props.onStart}
           disabled={props.isRouting}
           accessibilityLabel="Start drive"
+        />
+        <AppButton
+          title="Open in Google Maps"
+          variant="secondary"
+          onPress={props.onOpenInGoogleMaps}
+          accessibilityLabel="Open in Google Maps"
         />
       </View>
     </Card>

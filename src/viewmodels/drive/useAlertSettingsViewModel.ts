@@ -44,7 +44,7 @@ export function useAlertSettingsViewModel(): AlertSettingsViewModel {
   const toggleType = useCallback((type: AlertTarget) => {
     const current = settings.enabledTypes;
     if (current.includes(type) && current.length === 1) {
-      setMessage('Keep at least one alert type on');
+      setMessage('Keep at least one alert type enabled');
       return;
     }
     setMessage(null);

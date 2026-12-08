@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { expect, jest, test } from '@jest/globals';
 import type { ReactNode } from 'react';
 import type { Camera, Hazard, LatLng, TripPoint } from '@/models/entities';
-import type { DemoPlayback, LocationSource, LocationSources } from '@/models/repositories';
+import type { LocationSource, LocationSources } from '@/models/repositories';
 import { createDependencies } from '@/models/di/dependencies';
 import { fakeCameraRepository } from '../test-support/fakeCameraRepository';
 import { useDriveModeViewModel } from '@/viewmodels/drive/useDriveModeViewModel';
@@ -33,6 +33,7 @@ const fakeHazards = {
   getActive: () => Promise.resolve([] as Hazard[]),
   report: () => Promise.reject(new Error('not used')),
   vote: () => Promise.reject(new Error('not used')),
+  withdrawVote: () => Promise.reject(new Error('not used')),
 };
 
 test('a store built from fake dependencies loads from them', async () => {
@@ -56,22 +57,18 @@ test('Drive Mode plays the location source it is given', async () => {
       return unwatch;
     },
   };
-  const playbacks: DemoPlayback[] = [];
+  const devices: ((position: LatLng) => number)[] = [];
   const location: LocationSources = {
-    demoRoute: [{ lat: 30.05, lng: 31.3 }],
     requestPermission: async () => true,
     currentPosition: async () => null,
-    device: () => source,
-    demo: (playback: DemoPlayback, _limitFor: (position: LatLng) => number) => {
-      playbacks.push(playback);
+    device: (limitFor) => {
+      devices.push(limitFor);
       return source;
     },
   };
   const dependencies = createDependencies({ cameras: fakeCameras, hazards: fakeHazards, location });
   const stores = createStores(dependencies);
-  // Saved settings load asynchronously; let them land before choosing the demo source.
   await stores.useSettingsStore.persist.rehydrate();
-  stores.useSettingsStore.setState({ locationSource: 'demo' });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <DependenciesProvider dependencies={dependencies} stores={stores}>
       {children}
@@ -82,7 +79,7 @@ test('Drive Mode plays the location source it is given', async () => {
   await act(async () => {
     result.current.start();
   });
-  expect(playbacks).toEqual([{ kind: 'demo' }]);
+  expect(devices).toHaveLength(1);
 
   await act(async () => {
     emit?.({ lat: 31.2, lng: 29.9, ts: 0, speedKmh: 42, heading: 0, limitKmh: 60 });
@@ -105,7 +102,7 @@ test('the provider builds its stores once: a drive keeps one drive store across 
   );
   const { result, rerender } = await renderHook(() => useStores(), { wrapper });
   const first = result.current;
-  await act(async () => first.useDriveStore.getState().startDrive('demo'));
+  await act(async () => first.useDriveStore.getState().startDrive());
   await rerender({});
   await rerender({});
   expect(result.current).toBe(first);

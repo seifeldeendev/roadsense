@@ -13,25 +13,23 @@ import { useAsyncResult } from './useAsyncResult';
 import { useDependencies, useStores } from '@/models/di/DependenciesProvider';
 
 // Keeps the camera working set centred on the car while driving, else the
-// phone's last fix, else the demo drive's start, while anything reads it.
+// phone's last fix (none until the first fix), while anything reads it.
 // In the background it stops; on return it follows again from the next
 // position reported (the car's next reading, or the idle position right away).
 function useFollowTarget(): LatLng | null {
-  const { useDriveStore, useNavigationStore } = useStores();
+  const { useDriveStore } = useStores();
   const isDriving = useDriveStore((s) => s.isDriving);
   const position = useDriveStore((s) => s.position);
   const currentLocation = useDriveStore((s) => s.currentLocation);
-  const demoStart = useNavigationStore((s) => s.demoRoute[0]);
-  return followedPosition(isDriving ? position : null, currentLocation, demoStart);
+  return followedPosition(isDriving ? position : null, currentLocation);
 }
 
 function useFollowWorkingSet(): void {
-  const { useCameraStore, useDriveStore, useNavigationStore } = useStores();
+  const { useCameraStore, useDriveStore } = useStores();
   const { lifecycle } = useDependencies();
   const follow = useCameraStore((s) => s.follow);
   const suspend = useCameraStore((s) => s.suspend);
   const resume = useCameraStore((s) => s.resume);
-  const demoStart = useNavigationStore((s) => s.demoRoute[0]);
   const followed = useFollowTarget();
   // What the lifecycle callback needs at the moment the app comes back, kept
   // current after each render rather than read imperatively from the store.
@@ -57,12 +55,12 @@ function useFollowWorkingSet(): void {
         // A drive's last position is an hour old; wait for its next reading.
         const drive = latest.current;
         if (!drive.isDriving) {
-          const idle = followedPosition(null, drive.currentLocation, demoStart);
+          const idle = followedPosition(null, drive.currentLocation);
           if (idle !== null) follow(idle);
         }
       }
     });
-  }, [lifecycle, follow, suspend, resume, demoStart]);
+  }, [lifecycle, follow, suspend, resume]);
 }
 
 export type CamerasAround = {

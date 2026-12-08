@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { HazardType, LatLng, LocationSourceKind, UpcomingAlert, SpeedStatus } from '@/models/entities';
+import type { HazardType, UpcomingAlert, SpeedStatus } from '@/models/entities';
 import { DRIVE_LOOKUP_RADIUS_M } from '@/models/logic/cameras/cameraRadii';
 import { driveCoverage } from '@/models/logic/cameras/workingSet';
 import { alertFeedback } from '@/models/logic/drive/alertFeedback';
 import { getSpeedStatus } from '@/models/logic/drive/getSpeedStatus';
 import { driveLocationStatus, type LocationStatus } from '@/models/logic/drive/locationStatus';
+import { buildTripFromDrive } from '@/models/logic/trips/buildTripFromDrive';
 import type { Unsubscribe } from '@/models/repositories';
 import { useDependencies, useStores } from '@/models/di/DependenciesProvider';
 import { HAZARD_LABELS } from '@/viewmodels/shared/hazardLabels';
 import { announce, clockHHMM, statusMessage, useTransientFeedback } from './driveModeHelpers';
 import {
   createDrivePointHandler,
-  createRouteSpeedLimitLookup,
   createSpeedLimitLookup,
   currentDrivePosition,
 } from './drivePointHandler';
+
+// Shown when Drive is started without location access.
+export const LOCATION_OFF_MESSAGE = 'Turn on location to start a drive';
 
 const REPORT_TYPES: HazardType[] = ['accident', 'pothole', 'checkpoint', 'flooding'];
 
@@ -56,13 +59,13 @@ export type DriveModeViewModel = {
 };
 
 export function useDriveModeViewModel(): DriveModeViewModel {
-  const { useCameraStore, useDriveStore, useHazardStore, useNavigationStore, useSettingsStore } = useStores();
-  const { location } = useDependencies();
+  const { useCameraStore, useDriveStore, useHazardStore, useSettingsStore, useTripStore } = useStores();
+  const { location, analytics } = useDependencies();
   const hazardsLoading = useHazardStore((s) => s.isLoading);
   const prepareDrive = useCameraStore((s) => s.prepareDrive);
-  const findInBounds = useCameraStore((s) => s.findInBounds);
-  // The Drive tab waits for the first working set, as it waited for every camera.
-  const awaitingCameras = useCameraStore((s) => s.workingSet === null && !s.fetchFailed);
+  // The Drive tab waits for the first working set once there is a position to
+  // centre it on (before the first GPS fix the map shows the default area).
+  const awaitingCameras = useCameraStore((s) => s.followed !== null && s.workingSet === null && !s.fetchFailed);
   const error = useHazardStore((s) => s.error);
   const load = useHazardStore((s) => s.load);
   const report = useHazardStore((s) => s.report);
@@ -80,13 +83,11 @@ export function useDriveModeViewModel(): DriveModeViewModel {
   const limitKmhRaw = useDriveStore((s) => s.limitKmh);
   const startDrive = useDriveStore((s) => s.startDrive);
   const stopDrive = useDriveStore((s) => s.stopDrive);
+  const recordTrip = useTripStore((s) => s.recordTrip);
   const currentLocation = useDriveStore((s) => s.currentLocation);
-  const locationSource = useSettingsStore((s) => s.locationSource);
   const soundMode = useSettingsStore((s) => s.soundMode);
   const voiceEnabled = useSettingsStore((s) => s.voiceEnabled);
   const amberThresholdPct = useSettingsStore((s) => s.amberThresholdPct);
-  const hasQueuedReplay = useNavigationStore((s) => s.pendingRoutePoints !== null);
-  const takeDemoPlayback = useNavigationStore((s) => s.takeDemoPlayback);
   const [nextAlert, setNextAlert] = useState<UpcomingAlert | null>(null);
   const [feedback, showFeedback] = useTransientFeedback();
   const unwatchRef = useRef<Unsubscribe | null>(null);
@@ -136,28 +137,21 @@ export function useDriveModeViewModel(): DriveModeViewModel {
     if (startingRef.current) return;
     startingRef.current = true;
     void (async () => {
-      // A queued trip replay always plays through the demo source.
-      let kind: LocationSourceKind = locationSource === 'gps' && !hasQueuedReplay ? 'gps' : 'demo';
-      if (kind === 'gps' && !(await location.requestPermission())) {
-        kind = 'demo';
-        showFeedback('Location is off — playing the demo drive instead');
+      // Drives run on the phone's GPS only.
+      if (!(await location.requestPermission())) {
+        showFeedback(LOCATION_OFF_MESSAGE);
+        return;
       }
-      const playback = kind === 'demo' ? takeDemoPlayback() : null;
-      const liveLimitFor = createSpeedLimitLookup(useCameraStore);
-      const limitFor =
-        playback?.kind === 'planned'
-          ? await createRouteSpeedLimitLookup(findInBounds, playback.route, liveLimitFor)
-          : liveLimitFor;
-      const source = playback === null ? location.device(limitFor) : location.demo(playback, limitFor);
+      const source = location.device(createSpeedLimitLookup(useCameraStore));
       // The cameras around the start are fetched before the drive starts (an idle
       // set centred within the refetch distance is reused). A GPS drive with no fix
       // yet starts from its first reading. prepareDrive never waits past the query
       // timeout: on failure or timeout the drive still starts and the driver sees
       // driverWarning while retries continue.
-      const startAt: LatLng | null =
-        kind === 'gps' ? currentLocation : await source.getCurrent();
+      const startAt = currentLocation;
       if (startAt !== null) await prepareDrive(startAt);
-      startDrive(kind, startAt);
+      startDrive(startAt);
+      analytics.track('drive_start', { had_fix: startAt !== null });
       unwatchRef.current = source.watch(
         createDrivePointHandler(
           { drive: useDriveStore, settings: useSettingsStore, hazards: useHazardStore, cameras: useCameraStore },
@@ -168,14 +162,29 @@ export function useDriveModeViewModel(): DriveModeViewModel {
     })().finally(() => {
       startingRef.current = false;
     });
-  }, [showFeedback, locationSource, hasQueuedReplay, startDrive, location, takeDemoPlayback, useHazardStore, useCameraStore, useSettingsStore, useDriveStore, prepareDrive, findInBounds, currentLocation, setLocationError]);
+  }, [showFeedback, startDrive, location, analytics, useHazardStore, useCameraStore, useSettingsStore, useDriveStore, prepareDrive, currentLocation, setLocationError]);
 
   const stop = useCallback(() => {
     unwatchRef.current?.();
     unwatchRef.current = null;
+    // The finished drive becomes a trip (a drive of a reading or two is not kept).
+    const { tripPoints, tripAlerts, drivingSince: startedAt } = useDriveStore.getState();
     stopDrive();
     setNextAlert(null);
-  }, [stopDrive]);
+    const endedAt = Date.now();
+    const trip = buildTripFromDrive({ points: tripPoints, alerts: tripAlerts, startedAt: startedAt ?? endedAt, endedAt });
+    analytics.track('drive_stop', {
+      duration_s: Math.round((endedAt - (startedAt ?? endedAt)) / 1000),
+      distance_m: trip?.distanceM ?? 0,
+      saved: trip !== null,
+    });
+    if (trip === null) return;
+    recordTrip(trip)
+      .then(() => showFeedback('Trip saved'))
+      .catch((err: unknown) => {
+        showFeedback(err instanceof Error && err.message.length > 0 ? err.message : "Couldn't save this trip — try again");
+      });
+  }, [stopDrive, recordTrip, showFeedback, useDriveStore, analytics]);
 
   const onReport = useCallback(
     (type: HazardType) => {
@@ -188,8 +197,9 @@ export function useDriveModeViewModel(): DriveModeViewModel {
         .then(() => {
           showFeedback(`${HAZARD_LABELS[type]} reported at ${clockHHMM(new Date())}`);
         })
-        .catch(() => {
-          showFeedback("Couldn't send report — try again");
+        .catch((err: unknown) => {
+          // Repository messages are written for drivers (e.g. "Sign in to report hazards").
+          showFeedback(err instanceof Error && err.message.length > 0 ? err.message : "Couldn't send report — try again");
         });
     },
     [report, showFeedback, useDriveStore],

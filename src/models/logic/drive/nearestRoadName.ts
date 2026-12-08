@@ -3,7 +3,7 @@ import { haversineDistanceM } from './geo';
 
 export const ROAD_MATCH_RADIUS_M = 600;
 
-// The mock data has no road graph, so the current road (name and limit) is
+// The app has no road graph, so the current road (name and limit) is
 // taken from the closest known camera when one is near enough.
 export function nearestCamera(
   position: LatLng,

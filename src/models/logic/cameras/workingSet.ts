@@ -64,14 +64,10 @@ export function isFreshFor(set: WorkingSet, position: LatLng): boolean {
   return haversineDistanceM(set.centre, position) <= REFETCH_DISTANCE_M;
 }
 
-// Where the set is centred: the car while driving, else the phone's last fix,
-// else the start of the demo drive.
-export function followedPosition(
-  drivingAt: LatLng | null,
-  currentLocation: LatLng | null,
-  demoStart: LatLng | undefined,
-): LatLng | null {
-  return drivingAt ?? currentLocation ?? demoStart ?? null;
+// Where the set is centred: the car while driving, else the phone's last fix
+// (none until the first fix arrives).
+export function followedPosition(drivingAt: LatLng | null, currentLocation: LatLng | null): LatLng | null {
+  return drivingAt ?? currentLocation;
 }
 
 // What a drive can rely on at the car's position: "covered" when the set holds

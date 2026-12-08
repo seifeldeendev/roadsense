@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { HazardIconName } from '@/views/theme/tokens';
@@ -8,7 +7,6 @@ const BUBBLE_SIZE = 32;
 const BUBBLE_BORDER = 1.5;
 const GLYPH_SIZE = 18;
 const DIMMED_OPACITY = 0.4;
-const TRACKS_FREEZE_MS = 400;
 
 type MarkerCanvasProps = {
   icon: HazardIconName;
@@ -16,6 +14,7 @@ type MarkerCanvasProps = {
   dimmed?: boolean;
 };
 
+// The web map's marker bubble (native maps use the bundled PNGs instead).
 export function MarkerCanvas({ icon, accessibilityLabel, dimmed = false }: MarkerCanvasProps) {
   const { colors } = useTheme();
   return (
@@ -33,17 +32,6 @@ export function MarkerCanvas({ icon, accessibilityLabel, dimmed = false }: Marke
       <MaterialCommunityIcons name={icon} size={GLYPH_SIZE} color={colors.ink} />
     </View>
   );
-}
-
-// Custom marker views are snapshotted; re-arm tracking briefly whenever the
-// drawn content changes (theme, dimming) so the snapshot is refreshed.
-export function useTracksViewChanges(redrawKey: string): boolean {
-  const [trackedKey, setTrackedKey] = useState<string | null>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => setTrackedKey(redrawKey), TRACKS_FREEZE_MS);
-    return () => clearTimeout(timer);
-  }, [redrawKey]);
-  return trackedKey !== redrawKey;
 }
 
 const styles = StyleSheet.create({

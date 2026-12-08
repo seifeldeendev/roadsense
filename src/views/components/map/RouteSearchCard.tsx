@@ -7,6 +7,7 @@ import { useTheme } from '@/views/theme/useTheme';
 type RouteSearchCardProps = {
   toValue: string;
   suggestions: Destination[];
+  searchNotice: string | null;
   onQueryChange: (text: string) => void;
   chooseDestination: (id: string) => void;
 };
@@ -14,6 +15,7 @@ type RouteSearchCardProps = {
 export function RouteSearchCard({
   toValue,
   suggestions,
+  searchNotice,
   onQueryChange,
   chooseDestination,
 }: RouteSearchCardProps) {
@@ -66,6 +68,13 @@ export function RouteSearchCard({
           </View>
         </Pressable>
       ))}
+      {searchNotice !== null && (
+        <View accessibilityLiveRegion="polite" className="px-sm">
+          <AppText variant="bodySm" color="body">
+            {searchNotice}
+          </AppText>
+        </View>
+      )}
     </>
   );
 }

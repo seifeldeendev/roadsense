@@ -15,6 +15,8 @@ type PlannerDropdownProps = {
   originLabel: string;
   query: string;
   sections: PlaceSection[];
+  // "Searching places…" or why live search failed; null otherwise.
+  searchNotice: string | null;
   onQueryChange: (text: string) => void;
   onChoose: (place: Destination) => void;
   onSetOnMap: () => void;
@@ -64,10 +66,21 @@ export function PlannerDropdown(props: PlannerDropdownProps) {
                 onPress={() => props.onChoose(item)}
               />
             )}
+            ListFooterComponent={
+              props.searchNotice !== null && props.sections.length > 0 ? (
+                <View accessibilityLiveRegion="polite" className="pb-xs pt-md">
+                  <AppText variant="bodySm" color="body">
+                    {props.searchNotice}
+                  </AppText>
+                </View>
+              ) : undefined
+            }
             ListEmptyComponent={
-              <AppText variant="bodyMd" color="body" className="pb-xs pt-lg">
-                No places match — try another name
-              </AppText>
+              <View accessibilityLiveRegion="polite" className="pb-xs pt-lg">
+                <AppText variant="bodyMd" color="body">
+                  {props.searchNotice ?? 'No places match — try another name'}
+                </AppText>
+              </View>
             }
           />
         </GlassSurface>

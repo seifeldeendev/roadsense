@@ -58,6 +58,7 @@ export function TripMapCard({ trip, segments, alertMarkers, frame }: TripMapCard
           marker.kind === 'camera' ? (
             <CameraMarker
               key={marker.id}
+              id={marker.id}
               lat={marker.lat}
               lng={marker.lng}
               roadName={marker.roadName}
@@ -67,6 +68,7 @@ export function TripMapCard({ trip, segments, alertMarkers, frame }: TripMapCard
           ) : (
             <HazardMarker
               key={marker.id}
+              id={marker.id}
               lat={marker.lat}
               lng={marker.lng}
               kind={marker.hazardType}

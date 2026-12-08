@@ -11,8 +11,8 @@ import type { FollowPoint, RoadMapHandle } from './RoadMap';
 import type { RouteSegment } from './SegmentedRouteLine';
 
 // Web builds draw the same maps with the Google Maps JavaScript API, using the
-// EXPO_PUBLIC_GOOGLE_MAPS_KEY the native builds use.
-export const webMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? '';
+// EXPO_PUBLIC_GOOGLE_MAPS_API_KEY the native builds use.
+export const webMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
 // Advanced markers need a map id; Google's demo id works until a styled
 // (grayscale) cloud map id is set in EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID.
 const mapId = process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
@@ -169,39 +169,41 @@ const CAMERA_LABEL: Record<CameraType, string> = {
 };
 
 type CameraMarkerProps = {
+  id: string;
   lat: number;
   lng: number;
   roadName: string;
   speedLimitKmh: number;
   type?: CameraType;
   dimmed?: boolean;
-  onPress?: () => void;
-  onCalloutPress?: () => void;
+  onPress?: (id: string) => void;
+  onCalloutPress?: (id: string) => void;
 };
 
-export function CameraMarker({ lat, lng, roadName, speedLimitKmh, type = 'fixed', dimmed = false, onPress, onCalloutPress }: CameraMarkerProps) {
+export function CameraMarker({ id, lat, lng, roadName, speedLimitKmh, type = 'fixed', dimmed = false, onPress, onCalloutPress }: CameraMarkerProps) {
   const label = CAMERA_LABEL[type];
   const details = [roadName, speedLimitKmh > 0 ? `${speedLimitKmh} km/h` : null].filter(Boolean).join(' · ');
   return (
-    <AdvancedMarker position={{ lat, lng }} title={`${label} · ${details}`} onClick={onPress ?? onCalloutPress} {...CENTRED}>
+    <AdvancedMarker position={{ lat, lng }} title={`${label} · ${details}`} onClick={() => (onPress ?? onCalloutPress)?.(id)} {...CENTRED}>
       <MarkerCanvas icon={fixedPointIcon[type]} dimmed={dimmed} accessibilityLabel={`${label}, ${details}`} />
     </AdvancedMarker>
   );
 }
 
 type HazardMarkerProps = {
+  id: string;
   lat: number;
   lng: number;
   kind: HazardType;
   dimmed?: boolean;
-  onPress?: () => void;
-  onCalloutPress?: () => void;
+  onPress?: (id: string) => void;
+  onCalloutPress?: (id: string) => void;
 };
 
 // Web has no callouts, so a click goes straight to the callout action.
-export function HazardMarker({ lat, lng, kind, dimmed = false, onPress, onCalloutPress }: HazardMarkerProps) {
+export function HazardMarker({ id, lat, lng, kind, dimmed = false, onPress, onCalloutPress }: HazardMarkerProps) {
   return (
-    <AdvancedMarker position={{ lat, lng }} title={hazardMeta[kind].label} onClick={onCalloutPress ?? onPress} {...CENTRED}>
+    <AdvancedMarker position={{ lat, lng }} title={hazardMeta[kind].label} onClick={() => (onCalloutPress ?? onPress)?.(id)} {...CENTRED}>
       <MarkerCanvas icon={hazardMeta[kind].icon} dimmed={dimmed} accessibilityLabel={hazardMeta[kind].label} />
     </AdvancedMarker>
   );

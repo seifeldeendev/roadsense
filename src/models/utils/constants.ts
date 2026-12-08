@@ -15,12 +15,14 @@ export const DEFAULT_SETTINGS: Settings = {
   northUp: false,
   showRoadName: true,
   speedAlarmKmh: null,
-  locationSource: 'gps',
   hiddenOnMap: [],
   showLimitSign: true,
   showSpeedometer: true,
   showAlertsAhead: true,
 };
+
+// Where the maps open before the phone's first GPS fix: central Cairo.
+export const DEFAULT_MAP_CENTER = { lat: 30.0444, lng: 31.2357 } as const;
 
 export const SPEED_ALARM_OPTIONS = [80, 100, 120] as const;
 
@@ -33,8 +35,3 @@ export const HAZARD_TTL_MS: Record<HazardType, number> = {
   flooding: 24 * HOUR_MS,
   pothole: 7 * 24 * HOUR_MS,
 };
-
-export const DEMO_CREDENTIALS = {
-  email: 'demo@roadsense.app',
-  password: 'Drive2026',
-} as const;

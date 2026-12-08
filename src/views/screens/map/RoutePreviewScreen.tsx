@@ -51,6 +51,7 @@ export default function RoutePreviewScreen() {
             <RouteSearchCard
               toValue={vm.toValue}
               suggestions={vm.suggestions}
+              searchNotice={vm.searchNotice}
               onQueryChange={vm.onQueryChange}
               chooseDestination={vm.chooseDestination}
             />
@@ -84,12 +85,20 @@ export default function RoutePreviewScreen() {
         }
         ListFooterComponent={
           vm.route !== null ? (
-            <AppButton
-              title="Start drive"
-              variant="large"
-              onPress={vm.startDrive}
-              accessibilityLabel="Start drive"
-            />
+            <View className="gap-sm">
+              <AppButton
+                title="Start drive"
+                variant="large"
+                onPress={vm.startDrive}
+                accessibilityLabel="Start drive"
+              />
+              <AppButton
+                title="Open in Google Maps"
+                variant="secondary"
+                onPress={vm.openInGoogleMaps}
+                accessibilityLabel="Open in Google Maps"
+              />
+            </View>
           ) : undefined
         }
       />

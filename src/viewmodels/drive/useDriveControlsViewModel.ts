@@ -34,7 +34,7 @@ export type DriveControlsViewModel = {
 };
 
 export function useDriveControlsViewModel(): DriveControlsViewModel {
-  const { useCameraStore, useDriveStore, useHazardStore, useNavigationStore, useSettingsStore } = useStores();
+  const { useCameraStore, useDriveStore, useHazardStore, useSettingsStore } = useStores();
   const [sheet, setSheet] = useState<DriveSheet | null>(null);
   const [recentreSignal, setRecentreSignal] = useState(0);
   const position = useDriveStore((s) => s.position);
@@ -44,7 +44,6 @@ export function useDriveControlsViewModel(): DriveControlsViewModel {
   const workingSet = useCameraStore((s) => s.workingSet);
   const hazards = useHazardStore((s) => s.hazards);
   const settings = useSettingsStore();
-  const driveRoute = useNavigationStore((s) => s.driveRoute);
 
   const activeAlerts = useMemo(
     () =>
@@ -54,9 +53,9 @@ export function useDriveControlsViewModel(): DriveControlsViewModel {
     [isDriving, position, heading, workingSet, hazards, settings],
   );
 
-  // Before a drive the road is the one the route starts on.
+  // Before a drive, the road at the phone's last fix.
   const roadAt = settings.showRoadName
-    ? (position ?? currentLocation ?? (settings.locationSource === 'demo' ? driveRoute[0] : null))
+    ? (position ?? currentLocation)
     : null;
   const roadCameras = useCamerasAround(roadAt, ROAD_MATCH_RADIUS_M).cameras;
   const roadName = useMemo(

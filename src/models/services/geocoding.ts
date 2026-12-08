@@ -1,7 +1,5 @@
 import * as Location from 'expo-location';
-import type { Destination, LatLng } from '../entities';
-
-const MAX_RESULTS = 5;
+import type { LatLng } from '../entities';
 
 type AddressParts = Pick<
   Location.LocationGeocodedAddress,
@@ -26,26 +24,5 @@ export async function describePlace(position: LatLng): Promise<{ name: string; a
     return address === undefined ? null : { name: title(address, 'Dropped pin'), area: area(address) };
   } catch {
     return null;
-  }
-}
-
-// Free-text search through the phone's geocoder (no API key). Empty on web or offline.
-export async function searchPlaces(query: string): Promise<Destination[]> {
-  try {
-    const hits = (await Location.geocodeAsync(query)).slice(0, MAX_RESULTS);
-    return await Promise.all(
-      hits.map(async (hit, index) => {
-        const label = await describePlace({ lat: hit.latitude, lng: hit.longitude });
-        return {
-          id: `geo-${hit.latitude.toFixed(5)},${hit.longitude.toFixed(5)}-${index}`,
-          name: label?.name ?? query,
-          area: label?.area ?? '',
-          lat: hit.latitude,
-          lng: hit.longitude,
-        };
-      }),
-    );
-  } catch {
-    return [];
   }
 }

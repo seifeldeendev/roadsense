@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Camera, Hazard, LatLng, MapType, MapFrame } from '@/models/entities';
 import { fitRouteRegion } from '@/models/logic/drive/fitRegion';
 import { DRIVING_MAP_RADIUS_M } from '@/models/logic/cameras/cameraRadii';
@@ -9,6 +9,7 @@ import { isHazardExpired } from '@/models/logic/hazards/isHazardExpired';
 import { splitRoute } from '@/models/logic/routes/splitRoute';
 import { useCamerasAround } from '@/viewmodels/shared/cameraHooks';
 import { useDependencies, useStores } from '@/models/di/DependenciesProvider';
+import { DEFAULT_MAP_CENTER } from '@/models/utils/constants';
 import { useLatest } from '@/viewmodels/shared/useLatest';
 
 // The road database covers all of Egypt; the map draws only nearby points.
@@ -45,19 +46,17 @@ export function useDriveMapViewModel(): DriveMapViewModel {
   const isDriving = useDriveStore((s) => s.isDriving);
   const position = useDriveStore((s) => s.position);
   const heading = useDriveStore((s) => s.heading);
-  const driveSource = useDriveStore((s) => s.driveSource);
   const currentLocation = useDriveStore((s) => s.currentLocation);
   const setCurrentLocation = useDriveStore((s) => s.setCurrentLocation);
   const hazards = useHazardStore((s) => s.hazards);
   const mapType = useSettingsStore((s) => s.mapType);
   const showTraffic = useSettingsStore((s) => s.showTraffic);
   const northUp = useSettingsStore((s) => s.northUp);
-  const locationSource = useSettingsStore((s) => s.locationSource);
   const hiddenOnMap = useSettingsStore((s) => s.hiddenOnMap);
 
   // Where the driver really is, so the idle map opens there (like any navigation app).
   useEffect(() => {
-    if (locationSource !== 'gps' || currentLocation !== null) return;
+    if (currentLocation !== null) return;
     let cancelled = false;
     void (async () => {
       if (!(await location.requestPermission())) return;
@@ -67,19 +66,16 @@ export function useDriveMapViewModel(): DriveMapViewModel {
     return () => {
       cancelled = true;
     };
-  }, [locationSource, currentLocation, setCurrentLocation, location]);
+  }, [currentLocation, setCurrentLocation, location]);
 
-  // The demo route, a trip queued from Stats & Replay, or a route from the planner.
-  const driveRoute = useNavigationStore((s) => s.driveRoute);
-  const demoRoute = useNavigationStore((s) => s.demoRoute);
-  const showsRoute =
-    locationSource === 'demo' || driveRoute !== demoRoute || (isDriving && driveSource === 'demo');
-  const routePoints = useMemo(() => (showsRoute ? driveRoute : []), [showsRoute, driveRoute]);
+  // The route chosen in a planner (empty when none).
+  const routePoints = useNavigationStore((s) => s.driveRoute);
 
+  // Before the first fix the map opens on central Cairo.
   const idleFitCoords = useMemo(() => {
     if (routePoints.length > 0) return routePoints;
-    return currentLocation !== null ? [currentLocation] : driveRoute;
-  }, [routePoints, currentLocation, driveRoute]);
+    return [currentLocation ?? DEFAULT_MAP_CENTER];
+  }, [routePoints, currentLocation]);
   const routeFrame = useMemo(() => fitRouteRegion(idleFitCoords), [idleFitCoords]);
 
   // What the idle map is looking at since the last pan/zoom, if the user moved it.
@@ -117,6 +113,17 @@ export function useDriveMapViewModel(): DriveMapViewModel {
   }, [cameras, hiddenOnMap, shownArea]);
   // The markers already drawn stay until the new area's cameras arrive.
   const visibleCameras = useLatest(freshCameras);
+
+  // DEV-ONLY timing log, not committed: Drive tab mount to its first cameras on screen.
+  const [mountedAt] = useState(() => performance.now());
+  const timingLogged = useRef(false);
+  useEffect(() => {
+    if (!__DEV__ || timingLogged.current || visibleCameras === null) return;
+    timingLogged.current = true;
+    console.log(
+      `[timing] Drive tab time-to-first-cameras: ${Math.round(performance.now() - mountedAt)} ms, ${visibleCameras.length} drawn`,
+    );
+  }, [visibleCameras, mountedAt]);
 
   // Re-evaluated whenever the hazard list changes (e.g. a vote expires one).
   const activeHazards = useMemo(

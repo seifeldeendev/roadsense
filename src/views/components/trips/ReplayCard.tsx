@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { AppButton, AppText, Card, IconButton, SegmentedControl } from '@/views/components/ui';
+import { AppText, Card, IconButton, SegmentedControl } from '@/views/components/ui';
 import type { ReplayControls } from '@/viewmodels/trips/useStatsReplayViewModel';
 
 type ReplayRate = 1 | 2 | 4;
@@ -81,13 +81,6 @@ export function ReplayCard({ controls }: ReplayCardProps) {
         </View>
       </View>
 
-      <AppButton
-        title="Replay in Drive Mode"
-        variant="secondary"
-        onPress={controls.replayInDrive}
-        disabled={!controls.canReplayInDrive}
-        accessibilityLabel="Replay in Drive Mode"
-      />
     </Card>
   );
 }

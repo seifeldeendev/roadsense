@@ -7,6 +7,9 @@ import { isHazardExpired } from '@/models/logic/hazards/isHazardExpired';
 import { fitRouteRegion } from '@/models/logic/drive/fitRegion';
 import { formatDistance, formatDuration } from '@/viewmodels/shared/format';
 import { useAsyncResult } from '@/viewmodels/shared/useAsyncResult';
+import { NO_LOCATION_FOR_ROUTE, useRouteOrigin } from '@/viewmodels/shared/useRouteOrigin';
+import { openInGoogleMaps } from '@/viewmodels/shared/openInGoogleMaps';
+import { usePlaceSearch } from '@/viewmodels/shared/usePlaceSearch';
 import { useStores } from '@/models/di/DependenciesProvider';
 
 const SUGGESTION_LIMIT = 5;
@@ -19,6 +22,8 @@ export type RoutePreviewViewModel = {
   query: string;
   toValue: string;
   suggestions: Destination[];
+  // Under the suggestions while live search runs or when it failed (offline…).
+  searchNotice: string | null;
   selectedDestination: Destination | null;
   route: PlannedRoute | null;
   routeFrame: MapFrame | null;
@@ -31,15 +36,14 @@ export type RoutePreviewViewModel = {
   onQueryChange: (text: string) => void;
   chooseDestination: (id: string) => void;
   startDrive: () => void;
+  openInGoogleMaps: () => void;
 };
 
 export function useRoutePreviewViewModel(): RoutePreviewViewModel {
-  const { useCameraStore, useDriveStore, useHazardStore, useNavigationStore, useRouteStore, useSettingsStore } = useStores();
+  const { useCameraStore, useHazardStore, useNavigationStore, useRouteStore } = useStores();
   const findInBounds = useCameraStore((s) => s.findInBounds);
   const destinations = useRouteStore((s) => s.destinations);
   const selected = useRouteStore((s) => s.selected);
-  const currentLocation = useDriveStore((s) => s.currentLocation);
-  const locationSource = useSettingsStore((s) => s.locationSource);
   const fetchedRoute = useRouteStore((s) => s.route);
   const routeLoading = useRouteStore((s) => s.isLoading);
   const error = useRouteStore((s) => s.error);
@@ -49,7 +53,6 @@ export function useRoutePreviewViewModel(): RoutePreviewViewModel {
   const resetSelection = useRouteStore((s) => s.resetSelection);
   const hazards = useHazardStore((s) => s.hazards);
   const loadHazardsUnless = useHazardStore((s) => s.loadUnless);
-  const demoRoute = useNavigationStore((s) => s.demoRoute);
   const showPlannedRoute = useNavigationStore((s) => s.showPlannedRoute);
   const [query, setQuery] = useState('');
 
@@ -59,19 +62,37 @@ export function useRoutePreviewViewModel(): RoutePreviewViewModel {
   }, [loadDestinationsUnless, loadHazardsUnless]);
 
   const selectedDestination: Destination | null = selected;
-  // Routes start from the real position when known, otherwise the demo start.
-  const origin = locationSource === 'gps' && currentLocation !== null ? currentLocation : demoRoute[0];
+  // Routes start where the driver really is.
+  const { requireFix, fix } = useRouteOrigin();
+  const placeSearch = usePlaceSearch(query, fix);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const routeFrom = useCallback(
+    async (destination: Destination) => {
+      const from = await requireFix();
+      if (from === null) {
+        setLocationError(NO_LOCATION_FOR_ROUTE);
+        return;
+      }
+      setLocationError(null);
+      await selectDestination(destination, from);
+    },
+    [requireFix, selectDestination],
+  );
 
   const suggestions = useMemo<Destination[]>(() => {
     const q = query.trim().toLowerCase();
     if (q.length === 0) return [];
-    return destinations
+    const catalog = destinations
       .filter(
         (item) =>
           item.name.toLowerCase().includes(q) || item.area.toLowerCase().includes(q),
       )
       .slice(0, SUGGESTION_LIMIT);
-  }, [destinations, query]);
+    // Then any real place in Egypt from the live search.
+    const live = placeSearch.results.filter((place) => !catalog.some((item) => item.id === place.id));
+    return [...catalog, ...live];
+  }, [destinations, query, placeSearch.results]);
 
   const activeHazards = useMemo(
     () => hazards.filter((hazard) => !isHazardExpired(hazard, new Date())),
@@ -104,21 +125,21 @@ export function useRoutePreviewViewModel(): RoutePreviewViewModel {
 
   const chooseDestination = useCallback(
     (id: string) => {
-      const destination = destinations.find((item) => item.id === id);
+      const destination = suggestions.find((item) => item.id === id) ?? destinations.find((item) => item.id === id);
       if (destination === undefined) return;
       setQuery('');
-      void selectDestination(destination, origin);
+      void routeFrom(destination);
     },
-    [destinations, selectDestination, origin],
+    [suggestions, destinations, routeFrom],
   );
 
   const retry = useCallback(() => {
     if (error !== null && selected !== null) {
-      void selectDestination(selected, origin);
+      void routeFrom(selected);
       return;
     }
     void loadDestinations();
-  }, [error, selected, selectDestination, loadDestinations, origin]);
+  }, [error, selected, routeFrom, loadDestinations]);
 
   const startDrive = useCallback(() => {
     // Hand the chosen route to the Drive map before switching to it.
@@ -134,11 +155,12 @@ export function useRoutePreviewViewModel(): RoutePreviewViewModel {
 
   return {
     isLoading,
-    error,
+    error: linkError ?? locationError ?? error,
     retry,
     query,
     toValue: query.length > 0 ? query : (selectedDestination?.name ?? ''),
     suggestions,
+    searchNotice: placeSearch.error ?? (placeSearch.searching ? 'Searching places…' : null),
     selectedDestination,
     route,
     routeFrame: route === null ? null : fitRouteRegion(route.points),
@@ -157,5 +179,10 @@ export function useRoutePreviewViewModel(): RoutePreviewViewModel {
     onQueryChange,
     chooseDestination,
     startDrive,
+    openInGoogleMaps: () => {
+      if (selectedDestination === null) return;
+      setLinkError(null);
+      void openInGoogleMaps(selectedDestination, fix).then(setLinkError);
+    },
   };
 }

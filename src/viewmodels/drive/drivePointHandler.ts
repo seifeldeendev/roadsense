@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
 import type { StoreApi } from 'zustand';
-import type { Camera, GeoBounds, LatLng, TripPoint, UpcomingAlert } from '@/models/entities';
+import type { LatLng, TripPoint, UpcomingAlert } from '@/models/entities';
 import { alertFeedback } from '@/models/logic/drive/alertFeedback';
 import { findUpcomingAlerts } from '@/models/logic/drive/findUpcomingAlerts';
-import { nearestSpeedLimit, ROAD_MATCH_RADIUS_M } from '@/models/logic/drive/nearestRoadName';
-import { boundsAround } from '@/models/logic/geo/bounds';
+import { nearestSpeedLimit } from '@/models/logic/drive/nearestRoadName';
 import { shouldTriggerSpeedAlarm } from '@/models/logic/drive/speedAlarm';
 import type { CameraState } from '@/models/stores/useCameraStore';
 import type { DriveState } from '@/models/stores/useDriveStore';
@@ -35,24 +34,7 @@ export function createSpeedLimitLookup(cameras: Readable<CameraState>): (positio
   return (position) => nearestSpeedLimit(position, cameras.getState().workingSet?.forConsumer('roadMatch', position) ?? []);
 }
 
-// A simulated drive along a planned route works out every limit up front, so
-// it needs the cameras along the whole route, not only those around the start.
-// Falls back to the working set if they cannot be fetched.
-export async function createRouteSpeedLimitLookup(
-  findInBounds: (bounds: GeoBounds) => Promise<Camera[]>,
-  route: readonly LatLng[],
-  fallback: (position: LatLng) => number,
-): Promise<(position: LatLng) => number> {
-  if (route.length === 0) return fallback;
-  try {
-    const alongRoute = await findInBounds(boundsAround(route, ROAD_MATCH_RADIUS_M));
-    return (position) => nearestSpeedLimit(position, alongRoute);
-  } catch {
-    return fallback;
-  }
-}
-
-// Builds the per-reading handler for a drive (GPS or demo): records the point,
+// Builds the per-reading handler for a drive: records the point,
 // fires the speed alarm on a crossing, and raises the next alert ahead.
 export function createDrivePointHandler(stores: DriveStores, onNextAlert: (alert: UpcomingAlert | null) => void) {
   let previousSpeedKmh = 0;

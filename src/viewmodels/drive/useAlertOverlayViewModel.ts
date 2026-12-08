@@ -22,6 +22,8 @@ export type AlertOverlayViewModel = {
   hazard: Hazard | null;
   reportedLine: string | null;
   hasVoted: boolean;
+  // Why the last vote did not count (e.g. signed out, offline); null otherwise.
+  voteError: string | null;
   onVote: (stillThere: boolean) => void;
   onDismiss: () => void;
 };
@@ -38,6 +40,7 @@ export function useAlertOverlayViewModel(): AlertOverlayViewModel {
   const hazards = useHazardStore((s) => s.hazards);
   const vote = useHazardStore((s) => s.vote);
   const [votedRefId, setVotedRefId] = useState<string | null>(null);
+  const [voteError, setVoteError] = useState<string | null>(null);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hasVoted = activeAlert !== null && votedRefId === activeAlert.refId;
@@ -85,9 +88,12 @@ export function useAlertOverlayViewModel(): AlertOverlayViewModel {
     (stillThere: boolean) => {
       const alert = activeAlert;
       if (alert === null || hasVoted) return;
+      setVoteError(null);
       vote(alert.refId, stillThere)
         .then(() => setVotedRefId(alert.refId))
-        .catch(() => undefined);
+        .catch((err: unknown) => {
+          setVoteError(err instanceof Error && err.message.length > 0 ? err.message : "Couldn't save your vote — try again");
+        });
     },
     [activeAlert, hasVoted, vote],
   );
@@ -122,6 +128,7 @@ export function useAlertOverlayViewModel(): AlertOverlayViewModel {
     hazard,
     reportedLine,
     hasVoted,
+    voteError,
     onVote,
     onDismiss,
   };

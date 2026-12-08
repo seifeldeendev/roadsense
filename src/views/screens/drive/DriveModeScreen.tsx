@@ -90,6 +90,7 @@ export default function DriveModeScreen() {
                 detailLabel={planner.detailLabel}
                 alerts={planner.alerts}
                 onStart={vm.start}
+                onOpenInGoogleMaps={planner.openInGoogleMaps}
                 onClose={planner.close}
               />
             ) : (
@@ -115,6 +116,7 @@ export default function DriveModeScreen() {
           originLabel={planner.originLabel}
           query={planner.query}
           sections={planner.sections}
+          searchNotice={planner.searchNotice}
           onQueryChange={planner.setQuery}
           onChoose={planner.choose}
           onSetOnMap={planner.openPin}

@@ -2,7 +2,7 @@ import type { Destination, LatLng, PlannedRoute } from '../../entities';
 import type { RouteRepository } from '..';
 
 // Public OSRM demo server: road-following driving routes without an API key.
-// Meant for light use; the mock repository is the fallback when it is unreachable.
+// Meant for light use; the offline estimate is the fallback when it is unreachable.
 const OSRM_URL = 'https://router.project-osrm.org/route/v1/driving';
 const TIMEOUT_MS = 8000;
 

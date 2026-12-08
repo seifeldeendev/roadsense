@@ -6,6 +6,7 @@ import {
   CameraMarker,
   HazardMarker,
   RoadMap,
+  useMarkerList,
   type RoadMapHandle,
 } from '@/views/components/mapkit';
 import { spacing } from '@/views/theme/tokens';
@@ -26,6 +27,9 @@ export default function LiveMapScreen() {
   const vm = useLiveMapViewModel();
   const tabBarSpace = useTabBarSpace();
   const mapRef = useRef<RoadMapHandle | null>(null);
+  // Capped and in a stable order, so updates don't reorder (and re-create) markers.
+  const cameraMarkers = useMarkerList(vm.visibleCameras);
+  const hazardMarkers = useMarkerList(vm.visibleHazards);
   const [recentreCount, setRecentreCount] = useState(0);
   const hasFittedRef = useRef(false);
   const lastChipsRef = useRef<readonly MapFilterChipVm[] | null>(null);
@@ -57,9 +61,10 @@ export default function LiveMapScreen() {
           if (hasFittedRef.current) vm.onRegionChange(region);
         }}
       >
-        {vm.visibleCameras.map((camera) => (
+        {cameraMarkers.map((camera) => (
           <CameraMarker
             key={camera.id}
+            id={camera.id}
             lat={camera.lat}
             lng={camera.lng}
             roadName={camera.roadName}
@@ -67,13 +72,14 @@ export default function LiveMapScreen() {
             type={camera.type}
           />
         ))}
-        {vm.visibleHazards.map((hazard) => (
+        {hazardMarkers.map((hazard) => (
           <HazardMarker
             key={hazard.id}
+            id={hazard.id}
             lat={hazard.lat}
             lng={hazard.lng}
             kind={hazard.type}
-            onCalloutPress={() => vm.openReport(hazard.id)}
+            onCalloutPress={vm.openReport}
           />
         ))}
       </RoadMap>

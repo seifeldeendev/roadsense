@@ -26,6 +26,8 @@ export type ReportDetailsViewModel = {
   denials: number;
   mapFrame: MapFrame | null;
   hasVoted: boolean;
+  // Why the last vote did not count (e.g. signed out, offline); null otherwise.
+  voteError: string | null;
   onVote: (stillThere: boolean) => void;
   goBack: () => void;
 };
@@ -67,6 +69,7 @@ export function useReportDetailsViewModel(id: string): ReportDetailsViewModel {
 
   const [hasVoted, setHasVoted] = useState(false);
   const [isVoting, setIsVoting] = useState(false);
+  const [voteError, setVoteError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadUnless((state) => state.hazards.length > 0 || state.isLoading);
@@ -92,8 +95,12 @@ export function useReportDetailsViewModel(id: string): ReportDetailsViewModel {
       if (hazard === null || hasVoted || isVoting) return;
       setIsVoting(true);
       setHasVoted(true);
+      setVoteError(null);
       vote(hazard.id, stillThere)
-        .catch(() => setHasVoted(false))
+        .catch((err: unknown) => {
+          setHasVoted(false);
+          setVoteError(err instanceof Error && err.message.length > 0 ? err.message : "Couldn't save your vote — try again");
+        })
         .finally(() => setIsVoting(false));
     },
     [hazard, hasVoted, isVoting, vote],
@@ -128,6 +135,7 @@ export function useReportDetailsViewModel(id: string): ReportDetailsViewModel {
     denials: hazard?.denials ?? 0,
     mapFrame: hazard === null ? null : fitRouteRegion([hazard]),
     hasVoted,
+    voteError,
     onVote,
     goBack,
   };

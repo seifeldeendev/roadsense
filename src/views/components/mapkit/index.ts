@@ -5,3 +5,4 @@ export { UserMarker } from './UserMarker';
 export { RouteLine } from './RouteLine';
 export { PinMarker } from './PinMarker';
 export { SegmentedRouteLine, type RouteSegment } from './SegmentedRouteLine';
+export { MAX_NATIVE_MARKERS, useMarkerList } from './markerList';

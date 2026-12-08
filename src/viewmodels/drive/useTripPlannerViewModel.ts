@@ -4,8 +4,11 @@ import { haversineDistanceM } from '@/models/logic/drive/geo';
 import { describeRouteAlerts, getAlertsAlongRoute, routeAlertBounds } from '@/models/logic/routes/getAlertsAlongRoute';
 import { formatDistance, formatDuration } from '@/viewmodels/shared/format';
 import { useAsyncResult } from '@/viewmodels/shared/useAsyncResult';
-import { useDependencies, useStores } from '@/models/di/DependenciesProvider';
-import { usePlaceSearch, usePinLabel } from './plannerHooks';
+import { useStores } from '@/models/di/DependenciesProvider';
+import { NO_LOCATION_FOR_ROUTE, useRouteOrigin } from '@/viewmodels/shared/useRouteOrigin';
+import { usePinLabel } from './plannerHooks';
+import { openInGoogleMaps } from '@/viewmodels/shared/openInGoogleMaps';
+import { usePlaceSearch } from '@/viewmodels/shared/usePlaceSearch';
 
 export type PlannerMode = 'idle' | 'search' | 'pin' | 'route';
 export type PlaceItem = Destination & { distanceLabel: string };
@@ -17,6 +20,8 @@ export type TripPlannerViewModel = {
   setQuery: (text: string) => void;
   originLabel: string;
   sections: PlaceSection[];
+  // Under the results while live search runs or when it failed (offline…).
+  searchNotice: string | null;
   // A few one-tap destinations for the home screen: recent first, then nearest.
   quickPlaces: PlaceItem[];
   pinLabel: string;
@@ -34,20 +39,20 @@ export type TripPlannerViewModel = {
   choose: (place: Destination) => void;
   back: () => void;
   close: () => void;
+  // Hands the chosen destination to Google Maps.
+  openInGoogleMaps: () => void;
 };
 
 const SUGGESTION_COUNT = 6;
 const QUICK_PLACE_COUNT = 3;
 
 export function useTripPlannerViewModel(): TripPlannerViewModel {
-  const { useCameraStore, useDriveStore, useHazardStore, useNavigationStore, useRouteStore, useSettingsStore } = useStores();
-  const { location } = useDependencies();
+  const { useCameraStore, useHazardStore, useNavigationStore, useRouteStore } = useStores();
+  const routeOrigin = useRouteOrigin();
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [mode, setMode] = useState<PlannerMode>('idle');
   const [query, setQuery] = useState('');
   const [pinCenter, setPinCenter] = useState<LatLng | null>(null);
-  const currentLocation = useDriveStore((s) => s.currentLocation);
-  const setCurrentLocation = useDriveStore((s) => s.setCurrentLocation);
-  const locationSource = useSettingsStore((s) => s.locationSource);
   const { destinations, recent, selected, route: fetchedRoute, isLoading, error } = useRouteStore();
   const loadDestinationsUnless = useRouteStore((s) => s.loadDestinationsUnless);
   const selectDestination = useRouteStore((s) => s.selectDestination);
@@ -59,14 +64,16 @@ export function useTripPlannerViewModel(): TripPlannerViewModel {
     findInBounds(routeAlertBounds(current.points)).catch(() => []),
   );
   const route = routeCameras.value === null ? null : fetchedRoute;
-  const demoRoute = useNavigationStore((s) => s.demoRoute);
   const showPlannedRoute = useNavigationStore((s) => s.showPlannedRoute);
   const hazards = useHazardStore((s) => s.hazards);
 
-  // Real position when known; the demo start otherwise (demo mode or no fix yet).
-  const origin: LatLng = locationSource === 'gps' && currentLocation !== null ? currentLocation : demoRoute[0];
-  const originLabel = locationSource === 'gps' && currentLocation !== null ? 'Current location' : 'Demo start · Salah Salem';
-  const geoResults = usePlaceSearch(query);
+  // Distances are measured from the phone's position (central Cairo before the first fix).
+  const origin: LatLng = routeOrigin.reference;
+  const originLabel = routeOrigin.label;
+  const requireFix = routeOrigin.requireFix;
+  const placeSearch = usePlaceSearch(query, routeOrigin.fix);
+  const geoResults = placeSearch.results;
+  const [linkError, setLinkError] = useState<string | null>(null);
   const pinLabel = usePinLabel(mode === 'pin' ? pinCenter : null);
 
   useEffect(() => {
@@ -101,7 +108,10 @@ export function useTripPlannerViewModel(): TripPlannerViewModel {
     const matches = destinations.filter(
       (place) => place.name.toLowerCase().includes(q) || place.area.toLowerCase().includes(q),
     );
-    return [{ title: 'Results', kind: 'place' as const, data: [...matches, ...geoResults].map(withDistance) }];
+    const live = geoResults.filter((place) => !matches.some((match) => match.id === place.id));
+    return [{ title: 'Results', kind: 'place' as const, data: [...matches, ...live].map(withDistance) }].filter(
+      (section) => section.data.length > 0,
+    );
   }, [query, destinations, recent, geoResults, origin]);
 
   const quickPlaces = useMemo<PlaceItem[]>(() => {
@@ -118,18 +128,16 @@ export function useTripPlannerViewModel(): TripPlannerViewModel {
       setMode('route');
       void (async () => {
         // A route must start where the driver is: fetch a fix if none has arrived yet.
-        let from = origin;
-        if (locationSource === 'gps' && currentLocation === null) {
-          const fix = (await location.requestPermission()) ? await location.currentPosition() : null;
-          if (fix !== null) {
-            setCurrentLocation(fix);
-            from = fix;
-          }
+        const from = await requireFix();
+        if (from === null) {
+          setLocationError(NO_LOCATION_FOR_ROUTE);
+          return;
         }
+        setLocationError(null);
         await selectDestination(place, from);
       })();
     },
-    [origin, locationSource, currentLocation, setCurrentLocation, selectDestination, location],
+    [requireFix, selectDestination],
   );
 
   const confirmPin = useCallback(() => {
@@ -155,10 +163,11 @@ export function useTripPlannerViewModel(): TripPlannerViewModel {
     setQuery,
     originLabel,
     sections,
+    searchNotice: placeSearch.error ?? (placeSearch.searching ? 'Searching places…' : null),
     quickPlaces,
     pinLabel,
     isRouting: (isLoading || routeCameras.pending) && selected !== null && route === null,
-    routeError: error,
+    routeError: linkError ?? locationError ?? error,
     destination: selected,
     route,
     durationLabel: route === null ? '' : formatDuration(route.durationS),
@@ -177,5 +186,10 @@ export function useTripPlannerViewModel(): TripPlannerViewModel {
     choose,
     back: () => setMode((current) => (current === 'pin' ? 'search' : 'idle')),
     close,
+    openInGoogleMaps: () => {
+      if (selected === null) return;
+      setLinkError(null);
+      void openInGoogleMaps(selected, routeOrigin.fix).then(setLinkError);
+    },
   };
 }

@@ -16,6 +16,7 @@ import { isHazardExpired } from '@/models/logic/hazards/isHazardExpired';
 import { useLatest } from '@/viewmodels/shared/useLatest';
 import { useCamerasAround } from '@/viewmodels/shared/cameraHooks';
 import { useStores } from '@/models/di/DependenciesProvider';
+import { DEFAULT_MAP_CENTER } from '@/models/utils/constants';
 
 export type MapFilterKey = 'all' | HazardKind;
 
@@ -71,7 +72,7 @@ function toKindKeys(kinds: ReadonlySet<MapFilterKey>): HazardKind[] {
 }
 
 export function useLiveMapViewModel(): LiveMapViewModel {
-  const { useDriveStore, useHazardStore, useNavigationStore, useSettingsStore } = useStores();
+  const { useDriveStore, useHazardStore, useSettingsStore } = useStores();
   const hazards = useHazardStore((s) => s.hazards);
   const hazardsLoading = useHazardStore((s) => s.isLoading);
   const error = useHazardStore((s) => s.error);
@@ -80,7 +81,6 @@ export function useLiveMapViewModel(): LiveMapViewModel {
   const mapType = useSettingsStore((s) => s.mapType);
   const showTraffic = useSettingsStore((s) => s.showTraffic);
   const currentLocation = useDriveStore((s) => s.currentLocation);
-  const demoRoute = useNavigationStore((s) => s.demoRoute);
   const hiddenOnMap = useSettingsStore((s) => s.hiddenOnMap);
   const [selected, setSelected] = useState<ReadonlySet<MapFilterKey>>(ALL);
   // What the map has been showing since the user last moved it, or null before
@@ -135,7 +135,7 @@ export function useLiveMapViewModel(): LiveMapViewModel {
 
   // Around the driver from the working set; after a pan, a query of the view.
   const around = useCamerasAround(
-    viewport !== null ? regionCenter(viewport) : (currentLocation ?? demoRoute[0]),
+    viewport !== null ? regionCenter(viewport) : (currentLocation ?? DEFAULT_MAP_CENTER),
     viewport !== null ? viewRadiusM(viewport) : LIVE_MAP_RADIUS_M,
   );
   const cameras = around.cameras;
@@ -144,8 +144,8 @@ export function useLiveMapViewModel(): LiveMapViewModel {
     const shownCameras = visibleOnMap(cameras, hiddenOnMap);
     // After a pan, the drawn points follow what the map is looking at.
     if (viewport !== null) return pointsInView(shownCameras, viewport, MAX_FIXED_POINTS);
-    return nearestPoints(shownCameras, currentLocation ?? demoRoute[0], MAX_FIXED_POINTS, LIVE_MAP_RADIUS_M);
-  }, [cameras, hiddenOnMap, viewport, currentLocation, demoRoute]);
+    return nearestPoints(shownCameras, currentLocation ?? DEFAULT_MAP_CENTER, MAX_FIXED_POINTS, LIVE_MAP_RADIUS_M);
+  }, [cameras, hiddenOnMap, viewport, currentLocation]);
   // The markers already drawn stay until the new view's cameras arrive.
   const latestCameras = useLatest(freshCameras);
   const nearbyCameras = useMemo(() => latestCameras ?? [], [latestCameras]);

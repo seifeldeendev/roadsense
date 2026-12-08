@@ -86,7 +86,7 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-const { DEMO_TRIP, MOCK_TRIPS } = require('../src/models/repositories/mock/trips');
+const { DEMO_TRIP, MOCK_TRIPS } = require('./support/trips');
 const { useTripStore } = require('../src/models/di/production');
 
 function clockHHMM(ms: number): string {

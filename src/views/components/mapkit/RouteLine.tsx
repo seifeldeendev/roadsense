@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { Polyline } from 'react-native-maps';
 import type { LatLng as RouteLatLng } from 'react-native-maps';
 import type { LatLng } from '@/models/entities';
@@ -15,7 +15,9 @@ type RouteLineProps = {
 
 const NONE: LatLng[] = [];
 
-export function RouteLine({ driven = NONE, remaining }: RouteLineProps) {
+// Memoised, with coordinates converted once per route array, so GPS ticks that
+// leave the route unchanged do not redraw the native polylines.
+export const RouteLine = memo(function RouteLine({ driven = NONE, remaining }: RouteLineProps) {
   const { colors } = useTheme();
   const travelled = useMemo(() => driven.map(toNativeCoord), [driven]);
   const ahead = useMemo(() => remaining.map(toNativeCoord), [remaining]);
@@ -42,7 +44,7 @@ export function RouteLine({ driven = NONE, remaining }: RouteLineProps) {
       ) : null}
     </>
   );
-}
+});
 
 function toNativeCoord(coordinate: LatLng): RouteLatLng {
   return { latitude: coordinate.lat, longitude: coordinate.lng };

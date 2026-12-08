@@ -1,11 +1,8 @@
+import { memo } from 'react';
 import { Marker } from 'react-native-maps';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
 import { useTheme } from '@/views/theme/useTheme';
-import { useTracksViewChanges } from './MarkerCanvas';
-
-const USER_BUBBLE_SIZE = 36;
-const USER_GLYPH_SIZE = 22;
+import { CENTRE } from './markerImage';
+import { markerImages } from './markerImages';
 
 type UserMarkerProps = {
   lat: number;
@@ -13,37 +10,21 @@ type UserMarkerProps = {
   heading: number;
 };
 
-export function UserMarker({ lat, lng, heading }: UserMarkerProps) {
-  const { colors, scheme } = useTheme();
-  const tracksViewChanges = useTracksViewChanges(scheme);
+// The driver's position. The heading is the native marker rotation, so turning
+// only rotates the bitmap.
+export const UserMarker = memo(function UserMarker({ lat, lng, heading }: UserMarkerProps) {
+  const { scheme } = useTheme();
   return (
     <Marker
       coordinate={{ latitude: lat, longitude: lng }}
+      image={markerImages['puck-navigation'][scheme]}
+      anchor={CENTRE}
       flat
       rotation={heading}
-      anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges={tracksViewChanges}
-    >
-      <View
-        accessibilityLabel="Your position"
-        style={[styles.circle, { backgroundColor: colors.ink }]}
-      >
-        <MaterialCommunityIcons
-          name="navigation"
-          size={USER_GLYPH_SIZE}
-          color={colors.onPrimary}
-        />
-      </View>
-    </Marker>
+      tracksViewChanges={false}
+      accessibilityLabel="Your position"
+      // Drawn above the camera and hazard markers.
+      zIndex={1000}
+    />
   );
-}
-
-const styles = StyleSheet.create({
-  circle: {
-    width: USER_BUBBLE_SIZE,
-    height: USER_BUBBLE_SIZE,
-    borderRadius: USER_BUBBLE_SIZE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

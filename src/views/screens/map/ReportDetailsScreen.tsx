@@ -7,6 +7,7 @@ import {
   Badge,
   EmptyState,
   ErrorState,
+  FormErrorNote,
   LoadingState,
   Screen,
 } from '@/views/components/ui';
@@ -89,6 +90,7 @@ export default function ReportDetailsScreen() {
           hasVoted={vm.hasVoted}
           onVote={vm.onVote}
         />
+        {vm.voteError !== null ? <FormErrorNote message={vm.voteError} /> : null}
       </View>
     </Screen>
   );

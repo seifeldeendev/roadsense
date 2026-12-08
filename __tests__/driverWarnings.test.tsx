@@ -68,14 +68,16 @@ const hazards: HazardRepository = {
   getActive: async () => [] as Hazard[],
   report: () => Promise.reject(new Error('not used')),
   vote: () => Promise.reject(new Error('not used')),
+  withdrawVote: () => Promise.reject(new Error('not used')),
 };
 
-// Fresh stores for one test, with the demo source and spoken alerts.
+// Fresh stores for one test, with a GPS fix at START and spoken alerts.
 async function storesFor(dependencies: Parameters<typeof createStores>[0]) {
   const stores = createStores(dependencies);
   // Saved settings load asynchronously; let them land before setting the ones under test.
   await stores.useSettingsStore.persist.rehydrate();
-  stores.useSettingsStore.setState({ locationSource: 'demo', soundMode: 'all', voiceEnabled: true });
+  stores.useSettingsStore.setState({ soundMode: 'all', voiceEnabled: true });
+  stores.useDriveStore.getState().setCurrentLocation(START);
   return stores;
 }
 
@@ -86,7 +88,7 @@ async function startDriving(mode: 'answer' | 'hang' | 'fail' = 'answer') {
   const dependencies = createDependencies({
     hazards,
     cameras: repo.cameras,
-    location: { ...createDependencies({}).location, demo: () => location.source },
+    location: { ...createDependencies({}).location, requestPermission: async () => true, device: () => location.source },
   });
   const stores = await storesFor(dependencies);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -125,7 +127,7 @@ describe('a camera query that hangs is a failure the driver hears about (F12)', 
     const dependencies = createDependencies({
       hazards,
       cameras: repo.cameras,
-      location: { ...createDependencies({}).location, demo: () => location.source },
+      location: { ...createDependencies({}).location, requestPermission: async () => true, device: () => location.source },
     });
     const stores = await storesFor(dependencies);
     const wrapper = ({ children }: { children: ReactNode }) => (

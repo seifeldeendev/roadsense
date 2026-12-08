@@ -23,7 +23,7 @@ export function ReportMapCard({ hazard, frame }: ReportMapCardProps) {
         zoomEnabled={false}
         rotateEnabled={false}
       >
-        <HazardMarker lat={hazard.lat} lng={hazard.lng} kind={hazard.type} />
+        <HazardMarker id={hazard.id} lat={hazard.lat} lng={hazard.lng} kind={hazard.type} />
       </RoadMap>
     </View>
   );
