@@ -61,7 +61,8 @@
     "lint": "expo lint",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "build:radars": "node --no-warnings scripts/build-radar-db.mjs"
+    "build:radars": "node --no-warnings scripts/build-radar-db.mjs",
+    "build:radar-seed": "node --no-warnings scripts/build-radar-seed.mjs"
   },
   "private": true,
   "jest": {
