@@ -1,12 +1,21 @@
 import { useCallback, useMemo, useState } from 'react';
-import { DEMO_CREDENTIALS } from '@/models/utils/constants';
 import { useStores } from '@/models/di/DependenciesProvider';
 import {
   validateSignIn,
   type FieldErrors,
 } from '@/models/logic/auth/validateAuthForm';
+import { useEmailSuggestions, type EmailSuggestions } from '../shared/useEmailSuggestions';
 
 export type SignInField = 'email' | 'password';
+
+// Shown on sign-in after an account was created without signing in.
+export const ACCOUNT_CREATED_NOTICE = 'Your account is ready — enter your password to sign in.';
+
+// What the sign-in route was opened with (from sign-up).
+export type SignInParams = {
+  email?: string;
+  created?: string;
+};
 
 export type SignInViewModel = {
   email: string;
@@ -17,6 +26,9 @@ export type SignInViewModel = {
   formError: string | null;
   submitting: boolean;
   submit: () => void;
+  // A friendly note above the form (after sign-up), or null.
+  notice: string | null;
+  emailSuggestions: EmailSuggestions;
 };
 
 function errorMessage(error: unknown): string {
@@ -26,15 +38,16 @@ function errorMessage(error: unknown): string {
   return 'Could not sign in — try again';
 }
 
-export function useSignInViewModel(): SignInViewModel {
+export function useSignInViewModel(params: SignInParams = {}): SignInViewModel {
   const { useSessionStore } = useStores();
-  // Development convenience: the demo account arrives prefilled outside production.
-  const [email, setEmail] = useState(__DEV__ ? DEMO_CREDENTIALS.email : '');
-  const [password, setPassword] = useState(__DEV__ ? DEMO_CREDENTIALS.password : '');
+  const [email, setEmail] = useState(params.email ?? '');
+  const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const signIn = useSessionStore((s) => s.signIn);
+  const emailSuggestions = useEmailSuggestions(email, setEmail);
+  const notice = params.created === '1' ? ACCOUNT_CREATED_NOTICE : null;
 
   const errors = useMemo<FieldErrors<SignInField>>(
     () => validateSignIn({ email, password }),
@@ -73,5 +86,7 @@ export function useSignInViewModel(): SignInViewModel {
     formError,
     submitting,
     submit,
+    notice,
+    emailSuggestions,
   };
 }

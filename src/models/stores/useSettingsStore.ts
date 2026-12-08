@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { persistStorageFor } from './persistStorage';
 import type { Dependencies } from '../di/dependencies';
-import type { AlertTarget, LocationSourceKind, MapType, Settings, SoundMode } from '../entities';
+import type { AlertTarget, MapType, Settings, SoundMode } from '../entities';
 import { DEFAULT_SETTINGS } from '../utils/constants';
 
 export interface SettingsState extends Settings {
@@ -17,7 +17,6 @@ export interface SettingsState extends Settings {
   setNorthUp(northUp: boolean): void;
   setShowRoadName(showRoadName: boolean): void;
   setSpeedAlarm(speedAlarmKmh: number | null): void;
-  setLocationSource(locationSource: LocationSourceKind): void;
   // Generic setter for simple on/off preferences.
   update(patch: Partial<Settings>): void;
   toggleHiddenOnMap(target: AlertTarget): void;
@@ -30,12 +29,13 @@ export function createSettingsStore(deps: Pick<Dependencies, 'storage'>) {
       (set) => ({
         ...DEFAULT_SETTINGS,
         setAlertDistance: (alertDistanceM) => set({ alertDistanceM }),
+        // At least one alert type stays on (the account's settings require it).
         toggleType: (type) =>
-          set((state) => ({
-            enabledTypes: state.enabledTypes.includes(type)
-              ? state.enabledTypes.filter((t) => t !== type)
-              : [...state.enabledTypes, type],
-          })),
+          set((state) => {
+            if (!state.enabledTypes.includes(type)) return { enabledTypes: [...state.enabledTypes, type] };
+            if (state.enabledTypes.length === 1) return {};
+            return { enabledTypes: state.enabledTypes.filter((t) => t !== type) };
+          }),
         setVoiceEnabled: (voiceEnabled) => set({ voiceEnabled }),
         setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
         setAmberThreshold: (amberThresholdPct) => set({ amberThresholdPct }),
@@ -45,8 +45,11 @@ export function createSettingsStore(deps: Pick<Dependencies, 'storage'>) {
         setNorthUp: (northUp) => set({ northUp }),
         setShowRoadName: (showRoadName) => set({ showRoadName }),
         setSpeedAlarm: (speedAlarmKmh) => set({ speedAlarmKmh }),
-        setLocationSource: (locationSource) => set({ locationSource }),
-        update: (patch) => set(patch),
+        update: (patch) => {
+          // An empty alert-type list is ignored; the rest of the patch applies.
+          const { enabledTypes, ...rest } = patch;
+          set(enabledTypes !== undefined && enabledTypes.length === 0 ? rest : patch);
+        },
         toggleHiddenOnMap: (target) =>
           set((state) => ({
             hiddenOnMap: state.hiddenOnMap.includes(target)

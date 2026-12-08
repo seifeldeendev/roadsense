@@ -1,12 +1,10 @@
-import type { AlertTarget, LocationSourceKind, Settings, SoundMode } from '@/models/entities';
+import type { AlertTarget, Settings, SoundMode } from '@/models/entities';
 import { speak } from '@/models/services/speech';
 import { useStores } from '@/models/di/DependenciesProvider';
 import type { ThemePreference } from '@/models/stores/useThemeStore';
 
 // Shared by the Map & layers, Sound & voice, Drive screen and Appearance pages.
 export type AppSettingsViewModel = {
-  locationSource: LocationSourceKind;
-  setLocationSource: (source: LocationSourceKind) => void;
   satellite: boolean;
   setSatellite: (on: boolean) => void;
   showTraffic: boolean;
@@ -44,8 +42,6 @@ export function useAppSettingsViewModel(): AppSettingsViewModel {
   const set = (patch: Partial<Settings>) => settings.update(patch);
 
   return {
-    locationSource: settings.locationSource,
-    setLocationSource: (locationSource) => set({ locationSource }),
     satellite: settings.mapType === 'satellite',
     setSatellite: (on) => set({ mapType: on ? 'satellite' : 'standard' }),
     showTraffic: settings.showTraffic,

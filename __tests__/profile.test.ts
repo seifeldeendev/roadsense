@@ -1,20 +1,22 @@
 import { describe, expect, it } from '@jest/globals';
-import { MockAuthRepository } from '../src/models/repositories/mock/MockAuthRepository';
-import { EMAIL_INVALID_ERROR, NAME_ERROR } from '../src/models/logic/auth/validateAuthForm';
+import type { ProfileChanges } from '../src/models/repositories';
+import { MockAuthRepository } from './support/MockAuthRepository';
+import { EMAIL_INVALID_ERROR, FIRST_NAME_ERROR, LAST_NAME_ERROR } from '../src/models/logic/auth/validateAuthForm';
 import { PHONE_ERROR, validatePhone, validateProfile } from '../src/models/logic/auth/validateProfile';
 
 describe('validateProfile', () => {
   it('accepts a complete profile', () => {
-    expect(validateProfile({ name: 'Seif Saleem', email: 'seif@example.com', phone: '+20 100 123 4567' })).toEqual({});
+    expect(validateProfile({ firstName: 'Seif', lastName: 'Saleem', email: 'seif@example.com', phone: '+20 100 123 4567' })).toEqual({});
   });
 
   it('treats the phone as optional', () => {
-    expect(validateProfile({ name: 'Seif', email: 'seif@example.com', phone: '' })).toEqual({});
+    expect(validateProfile({ firstName: 'Seif', lastName: 'Saleem', email: 'seif@example.com', phone: '' })).toEqual({});
   });
 
   it('reports every invalid field', () => {
-    expect(validateProfile({ name: 'S', email: 'nope', phone: '12ab' })).toEqual({
-      name: NAME_ERROR,
+    expect(validateProfile({ firstName: '', lastName: ' ', email: 'nope', phone: '12ab' })).toEqual({
+      firstName: FIRST_NAME_ERROR,
+      lastName: LAST_NAME_ERROR,
       email: EMAIL_INVALID_ERROR,
       phone: PHONE_ERROR,
     });
@@ -35,23 +37,29 @@ describe('validatePhone', () => {
 
 describe('MockAuthRepository.updateProfile', () => {
   const stored = [
-    { id: 'u1', name: 'Demo Driver', email: 'demo@roadsense.app', password: 'Drive2026' },
-    { id: 'u2', name: 'Other', email: 'other@roadsense.app', password: 'Drive2026' },
+    { id: 'u1', name: 'Demo Driver', email: 'demo@roadsense.app', username: 'demo', gender: 'male' as const, password: 'Drive2026' },
+    { id: 'u2', name: 'Other', email: 'other@roadsense.app', username: 'other', gender: 'female' as const, password: 'Drive2026' },
   ];
 
   it('saves the changes so the next sign-in sees them', async () => {
     const repo = new MockAuthRepository(stored);
     const user = await repo.signIn('demo@roadsense.app', 'Drive2026');
     const updated = await repo.updateProfile(user, {
-      name: '  Seif  ',
+      firstName: '  Seif  ',
+      lastName: ' Saleem ',
       email: 'Seif@Example.com',
       phone: ' +20 100 123 4567 ',
       avatarUri: 'file:///photo.jpg',
     });
     expect(updated).toEqual({
       id: 'u1',
-      name: 'Seif',
+      name: 'Seif Saleem',
+      firstName: 'Seif',
+      lastName: 'Saleem',
       email: 'seif@example.com',
+      // Permanent: kept from sign-up.
+      username: 'demo',
+      gender: 'male',
       phone: '+20 100 123 4567',
       avatarUri: 'file:///photo.jpg',
     });
@@ -61,7 +69,7 @@ describe('MockAuthRepository.updateProfile', () => {
   it('clears an emptied phone and photo', async () => {
     const repo = new MockAuthRepository(stored);
     const user = await repo.signIn('demo@roadsense.app', 'Drive2026');
-    const updated = await repo.updateProfile(user, { name: 'Demo', email: user.email, phone: '  ', avatarUri: undefined });
+    const updated = await repo.updateProfile(user, { firstName: 'Demo', lastName: 'Driver', email: user.email, phone: '  ', avatarUri: undefined });
     expect(updated.phone).toBeUndefined();
     expect(updated.avatarUri).toBeUndefined();
   });
@@ -70,7 +78,16 @@ describe('MockAuthRepository.updateProfile', () => {
     const repo = new MockAuthRepository(stored);
     const user = await repo.signIn('demo@roadsense.app', 'Drive2026');
     await expect(
-      repo.updateProfile(user, { name: 'Demo', email: 'other@roadsense.app', phone: undefined, avatarUri: undefined }),
+      repo.updateProfile(user, { firstName: 'Demo', lastName: 'Driver', email: 'other@roadsense.app', phone: undefined, avatarUri: undefined }),
     ).rejects.toThrow('An account with this email already exists');
+  });
+
+  it('keeps the username and gender chosen at sign-up, whatever else is sent', async () => {
+    const repo = new MockAuthRepository(stored);
+    const user = await repo.signIn('demo@roadsense.app', 'Drive2026');
+    const sneaky = { firstName: 'Demo', lastName: 'Driver', email: user.email, username: 'other', gender: 'female' } as unknown as ProfileChanges;
+    const updated = await repo.updateProfile(user, sneaky);
+    expect(updated).toMatchObject({ username: 'demo', gender: 'male' });
+    await expect(repo.signIn('demo@roadsense.app', 'Drive2026')).resolves.toMatchObject({ username: 'demo', gender: 'male' });
   });
 });

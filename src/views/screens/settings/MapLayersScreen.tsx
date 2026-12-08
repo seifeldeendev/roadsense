@@ -1,15 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { View } from 'react-native';
-import { AppText, Screen, SectionHeader, SegmentedControl, ToggleRow } from '@/views/components/ui';
+import { Screen, SectionHeader, ToggleRow } from '@/views/components/ui';
 import type { AlertTarget } from '@/models/entities';
 import { hazardMeta } from '@/views/theme/tokens';
 import { useTheme } from '@/views/theme/useTheme';
 import { useAppSettingsViewModel } from '@/viewmodels/settings/useAppSettingsViewModel';
-
-const LOCATION_SEGMENTS = [
-  { label: 'GPS', value: 'gps' },
-  { label: 'Demo drive', value: 'demo' },
-] as const;
 
 const LAYERS: { target: AlertTarget; label: string }[] = [
   { target: 'camera', label: 'Speed cameras' },
@@ -27,16 +22,6 @@ export default function MapLayersScreen() {
   return (
     <Screen scroll>
       <View className="gap-xxxl pb-xl pt-lg">
-        <View className="gap-sm">
-          <SectionHeader title="Location" />
-          <SegmentedControl options={LOCATION_SEGMENTS} value={vm.locationSource} onChange={vm.setLocationSource} />
-          <AppText variant="bodySm" color="body">
-            {vm.locationSource === 'gps'
-              ? 'Uses your phone’s real position, speed and heading'
-              : 'Plays the recorded Salah Salem drive, for testing indoors'}
-          </AppText>
-        </View>
-
         <View className="gap-sm">
           <SectionHeader title="Map display" />
           <ToggleRow label="Satellite view" value={vm.satellite} onValueChange={vm.setSatellite} />

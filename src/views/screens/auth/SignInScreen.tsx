@@ -1,24 +1,26 @@
 import { useRef } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
 import { AppButton, AppText, FormErrorNote, TextField } from '@/views/components/ui';
 import { AuthBrand, AuthLink } from '../../components/auth/AuthBrand';
 import { AuthFormCard } from '../../components/auth/AuthFormCard';
+import { EmailDomainBar } from '../../components/auth/EmailDomainBar';
 
 import { SocialAuthButtons } from '../../components/auth/SocialAuthButtons';
 import { AuthScreenShell } from '../../components/auth/AuthScreenShell';
 import { useSocialAuthViewModel } from '@/viewmodels/auth/useSocialAuthViewModel';
-import { useSignInViewModel } from '@/viewmodels/auth/useSignInViewModel';
+import { useSignInViewModel, type SignInParams } from '@/viewmodels/auth/useSignInViewModel';
 
 export default function SignInScreen() {
-  const vm = useSignInViewModel();
+  const params = useLocalSearchParams<SignInParams>();
+  const vm = useSignInViewModel(params);
   const social = useSocialAuthViewModel();
   const router = useRouter();
   const passwordRef = useRef<TextInputInstance | null>(null);
 
   return (
-    <AuthScreenShell>
+    <AuthScreenShell accessory={<EmailDomainBar suggestions={vm.emailSuggestions} />}>
       <AuthBrand />
       <View className="gap-xs">
         <AppText variant="displayXl">Welcome back</AppText>
@@ -28,6 +30,11 @@ export default function SignInScreen() {
       </View>
 
       <AuthFormCard>
+        {vm.notice !== null && (
+          <View className="rounded-md bg-canvas-soft p-md" accessibilityLiveRegion="polite">
+            <AppText variant="bodySmStrong">{vm.notice}</AppText>
+          </View>
+        )}
         <TextField
           label="Email"
           value={vm.email}
@@ -37,6 +44,10 @@ export default function SignInScreen() {
           autoComplete="email"
           textContentType="emailAddress"
           keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          onFocus={vm.emailSuggestions.onFocus}
+          onBlur={vm.emailSuggestions.onBlur}
           returnKeyType="next"
           onSubmitEditing={() => {
             passwordRef.current?.focus();
@@ -77,9 +88,6 @@ export default function SignInScreen() {
           router.push('/sign-up');
         }}
       />
-      <AppText variant="caption" color="mute" className="text-center">
-        Demo account: demo@roadsense.app · Drive2026
-      </AppText>
     </AuthScreenShell>
   );
 }

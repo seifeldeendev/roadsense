@@ -6,6 +6,8 @@ import { createNavigationStore } from './useNavigationStore';
 import { createRouteStore } from './useRouteStore';
 import { createSessionStore } from './useSessionStore';
 import { createSettingsStore } from './useSettingsStore';
+import { syncSettingsWithAccount } from './settingsSync';
+import { syncAccountData } from './accountSync';
 import { createThemeStore } from './useThemeStore';
 import { createTripStore } from './useTripStore';
 
@@ -29,15 +31,26 @@ export function createStores(deps: Dependencies): AppStores {
   // imported the theme before the composition root built the session.
   const useThemeStore = createThemeStore(deps);
   const useSettingsStore = createSettingsStore(deps);
+  const useSessionStore = createSessionStore(deps);
+  const useHazardStore = createHazardStore(deps);
+  const useTripStore = createTripStore(deps);
+  const useRouteStore = createRouteStore(deps);
+  // Signed-in drivers' settings, hazards, trips and recents follow their
+  // account (see settingsSync.ts and accountSync.ts).
+  syncSettingsWithAccount(useSessionStore, useSettingsStore, deps.settings);
+  syncAccountData(
+    { session: useSessionStore, hazards: useHazardStore, trips: useTripStore, routes: useRouteStore },
+    deps.recents,
+  );
   return {
     useThemeStore,
     useSettingsStore,
     useCameraStore: createCameraStore(deps),
     useDriveStore: createDriveStore(),
-    useHazardStore: createHazardStore(deps),
-    useNavigationStore: createNavigationStore(deps.location.demoRoute),
-    useRouteStore: createRouteStore(deps),
-    useSessionStore: createSessionStore(deps),
-    useTripStore: createTripStore(deps),
+    useHazardStore,
+    useNavigationStore: createNavigationStore(),
+    useRouteStore,
+    useSessionStore,
+    useTripStore,
   };
 }

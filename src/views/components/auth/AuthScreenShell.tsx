@@ -3,7 +3,9 @@ import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/views/theme/useTheme';
 
-export function AuthScreenShell({ children }: { children: ReactNode }) {
+// `accessory` is rendered over the screen, outside the scroll view (for a bar
+// docked above the keyboard).
+export function AuthScreenShell({ children, accessory }: { children: ReactNode; accessory?: ReactNode }) {
   const { colors } = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
@@ -19,6 +21,7 @@ export function AuthScreenShell({ children }: { children: ReactNode }) {
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
+      {accessory}
     </SafeAreaView>
   );
 }

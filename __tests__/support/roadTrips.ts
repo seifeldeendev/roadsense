@@ -1,4 +1,4 @@
-import type { LatLng } from '../../entities';
+import type { LatLng } from '../../src/models/entities';
 
 export const SECOND_MS = 1000;
 export const MINUTE_MS = 60 * SECOND_MS;

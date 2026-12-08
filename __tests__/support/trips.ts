@@ -1,5 +1,5 @@
-import type { AlertEvent, LatLng, Trip, TripPoint } from '../../entities';
-import { bearingDeg, haversineDistanceM } from '../../logic/drive/geo';
+import type { AlertEvent, LatLng, Trip, TripPoint } from '../../src/models/entities';
+import { bearingDeg, haversineDistanceM } from '../../src/models/logic/drive/geo';
 import { ROAD_TRIP_SPECS, SECOND_MS, startedOn, type AlertSpec } from './roadTrips';
 
 const WAYPOINTS: LatLng[] = [

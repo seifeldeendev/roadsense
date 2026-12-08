@@ -5,21 +5,19 @@ import { initialsOf } from './initials';
 
 export type AccountViewModel = {
   name: string;
+  // "@handle" under the name; null for an account without one.
+  usernameLabel: string | null;
   email: string;
   initials: string;
   avatarUri: string | undefined;
-  isDemoDrive: boolean;
   signingOut: boolean;
   open: (href: Href) => void;
-  toggleDemoDrive: () => void;
   signOut: () => void;
 };
 
 export function useAccountViewModel(): AccountViewModel {
-  const { useSessionStore, useSettingsStore } = useStores();
+  const { useSessionStore } = useStores();
   const user = useSessionStore((s) => s.user);
-  const locationSource = useSettingsStore((s) => s.locationSource);
-  const setLocationSource = useSettingsStore((s) => s.setLocationSource);
   const sessionSignOut = useSessionStore((s) => s.signOut);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -31,13 +29,12 @@ export function useAccountViewModel(): AccountViewModel {
   const name = user?.name ?? 'Driver';
   return {
     name,
+    usernameLabel: user?.username ? `@${user.username}` : null,
     email: user?.email ?? '',
     initials: initialsOf(name),
     avatarUri: user?.avatarUri,
-    isDemoDrive: locationSource === 'demo',
     signingOut,
     open: (href) => router.push(href),
-    toggleDemoDrive: () => setLocationSource(locationSource === 'demo' ? 'gps' : 'demo'),
     signOut,
   };
 }

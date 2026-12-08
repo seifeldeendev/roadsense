@@ -2,25 +2,33 @@ import { useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
-import { AppButton, AppText, FormErrorNote, TextField } from '@/views/components/ui';
+import { AppButton, AppText, ChoiceField, FormErrorNote, TextField, UsernameField } from '@/views/components/ui';
 import { AuthBrand, AuthLink } from '../../components/auth/AuthBrand';
 import { AuthFormCard } from '../../components/auth/AuthFormCard';
+import { EmailDomainBar } from '../../components/auth/EmailDomainBar';
 
 import { SocialAuthButtons } from '../../components/auth/SocialAuthButtons';
 import { AuthScreenShell } from '../../components/auth/AuthScreenShell';
 import { useSocialAuthViewModel } from '@/viewmodels/auth/useSocialAuthViewModel';
 import { useSignUpViewModel } from '@/viewmodels/auth/useSignUpViewModel';
 
+const GENDER_OPTIONS = [
+  { label: 'Male', value: 'male' },
+  { label: 'Female', value: 'female' },
+] as const;
+
 export default function SignUpScreen() {
   const vm = useSignUpViewModel();
   const social = useSocialAuthViewModel();
   const router = useRouter();
+  const lastNameRef = useRef<TextInputInstance | null>(null);
+  const usernameRef = useRef<TextInputInstance | null>(null);
   const emailRef = useRef<TextInputInstance | null>(null);
   const passwordRef = useRef<TextInputInstance | null>(null);
   const confirmRef = useRef<TextInputInstance | null>(null);
 
   return (
-    <AuthScreenShell>
+    <AuthScreenShell accessory={<EmailDomainBar suggestions={vm.emailSuggestions} />}>
       <AuthBrand />
       <View className="gap-xs">
         <AppText variant="displayXl">Create your account</AppText>
@@ -31,17 +39,51 @@ export default function SignUpScreen() {
 
       <AuthFormCard>
         <TextField
-          label="Name"
-          value={vm.name}
-          onChangeText={vm.setName}
-          error={vm.errorFor('name')}
-          placeholder="Your name"
-          autoComplete="name"
-          textContentType="name"
+          label="First name"
+          value={vm.firstName}
+          onChangeText={vm.setFirstName}
+          error={vm.errorFor('firstName')}
+          placeholder="Your first name"
+          autoComplete="name-given"
+          textContentType="givenName"
           returnKeyType="next"
+          onSubmitEditing={() => {
+            lastNameRef.current?.focus();
+          }}
+        />
+        <TextField
+          ref={lastNameRef}
+          label="Last name"
+          value={vm.lastName}
+          onChangeText={vm.setLastName}
+          error={vm.errorFor('lastName')}
+          placeholder="Your last name"
+          autoComplete="name-family"
+          textContentType="familyName"
+          returnKeyType="next"
+          onSubmitEditing={() => {
+            usernameRef.current?.focus();
+          }}
+        />
+        <UsernameField
+          value={vm.username}
+          onChangeText={vm.setUsername}
+          error={vm.errorFor('username')}
+          status={vm.usernameAvailability.status}
+          statusMessage={vm.usernameAvailability.message}
+          suggestions={vm.usernameAvailability.suggestions}
+          onChooseSuggestion={vm.setUsername}
+          ref={usernameRef}
           onSubmitEditing={() => {
             emailRef.current?.focus();
           }}
+        />
+        <ChoiceField
+          label="Gender"
+          options={GENDER_OPTIONS}
+          value={vm.gender}
+          onChange={vm.setGender}
+          error={vm.errorFor('gender')}
         />
         <TextField
           label="Email"
@@ -52,6 +94,10 @@ export default function SignUpScreen() {
           autoComplete="email"
           textContentType="emailAddress"
           keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          onFocus={vm.emailSuggestions.onFocus}
+          onBlur={vm.emailSuggestions.onBlur}
           returnKeyType="next"
           ref={emailRef}
           onSubmitEditing={() => {

@@ -70,6 +70,7 @@ const fakeHazards = (overrides: Partial<HazardRepository> = {}): HazardRepositor
     confirmations: stillThere ? 1 : 0,
     denials: stillThere ? 0 : 1,
   })),
+  withdrawVote: jest.fn(async (id: string) => ({ ...HAZARD, id })),
   ...overrides,
 });
 
@@ -175,7 +176,7 @@ describe('trip store', () => {
   });
 
   it('replays a loaded trip: play, tick, seek within bounds, and restart at the end', async () => {
-    const trips: TripRepository = { list: jest.fn(async () => [trip('t1', 3)]), getById: jest.fn(async () => undefined) };
+    const trips: TripRepository = { list: jest.fn(async () => [trip('t1', 3)]), getById: jest.fn(async () => undefined), save: jest.fn(async (t: Trip) => t) };
     const store = createTripStore({ trips });
     await store.getState().load();
     store.getState().selectReplayTrip('t1');
@@ -198,9 +199,12 @@ describe('session store', () => {
     const auth: AuthRepository = {
       signIn: jest.fn(async () => USER),
       signUp: jest.fn(async () => USER),
+      checkUsername: jest.fn<AuthRepository['checkUsername']>(),
       signInWithProvider: jest.fn(async () => USER),
       updateProfile: jest.fn(async (user: User, changes: ProfileChanges) => ({ ...user, ...changes })),
       signOut: jest.fn(async () => undefined),
+      restoreSession: jest.fn(async (saved: User | null) => saved),
+      onSessionEnded: jest.fn(() => () => undefined),
     };
     const storage = memoryStorage();
     const store = createSessionStore({ auth, storage });
@@ -209,9 +213,9 @@ describe('session store', () => {
     // Persistence goes through the injected storage, not the device's.
     expect(JSON.parse(storage.saved.get('roadsense.session') ?? 'null')?.state?.user).toEqual(USER);
 
-    await store.getState().updateProfile({ name: 'Renamed', email: USER.email });
-    expect(auth.updateProfile).toHaveBeenCalledWith(USER, { name: 'Renamed', email: USER.email });
-    expect(store.getState().user?.name).toBe('Renamed');
+    await store.getState().updateProfile({ firstName: 'Re', lastName: 'Named', email: USER.email });
+    expect(auth.updateProfile).toHaveBeenCalledWith(USER, { firstName: 'Re', lastName: 'Named', email: USER.email });
+    expect(store.getState().user).toMatchObject({ firstName: 'Re', lastName: 'Named' });
 
     await store.getState().signOut();
     expect(store.getState().user).toBeNull();

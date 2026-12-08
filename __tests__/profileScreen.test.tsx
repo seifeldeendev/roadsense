@@ -111,7 +111,7 @@ async function advanceVirtualTime(count = 24, stepMs = 250): Promise<void> {
 
 beforeAll(async () => {
   require('../src/models/di/production').useSessionStore.setState({
-    user: { id: 'user-demo', name: 'Demo Driver', email: 'demo@roadsense.app' },
+    user: { id: 'user-demo', name: 'Demo Driver', email: 'demo@roadsense.app', username: 'demo.driver', gender: 'male' },
     hasCompletedOnboarding: true,
     hasHydrated: true,
   });
@@ -126,11 +126,27 @@ afterAll(async () => {
   cleanup();
 });
 
+test('the account header shows the @username under the name', () => {
+  expect(screen.getByText('Demo Driver')).toBeTruthy();
+  expect(screen.getByText('@demo.driver')).toBeTruthy();
+});
+
 test('the account header opens the profile with the current details', async () => {
   await fireEvent.press(screen.getByLabelText('Edit profile, Demo Driver'));
   await advanceVirtualTime();
-  expect(screen.getByDisplayValue('Demo Driver')).toBeTruthy();
+  // First and last name are edited apart; the header shows the first name only.
+  expect(screen.getByDisplayValue('Demo')).toBeTruthy();
+  expect(screen.getByDisplayValue('Driver')).toBeTruthy();
+  expect(screen.getByText('Demo')).toBeTruthy();
+  expect(screen.queryByText('Demo Driver')).toBeNull();
   expect(screen.getByDisplayValue('demo@roadsense.app')).toBeTruthy();
+});
+
+test('username and gender are shown but cannot be edited', async () => {
+  expect(screen.getByLabelText('Username, @demo.driver, cannot be changed')).toBeTruthy();
+  expect(screen.getByLabelText('Gender, Male, cannot be changed')).toBeTruthy();
+  expect(screen.queryByDisplayValue('demo.driver')).toBeNull();
+  expect(screen.queryByLabelText('Female')).toBeNull();
 });
 
 test('invalid details show errors and are not saved', async () => {
@@ -145,10 +161,20 @@ test('a new photo and name are saved and shown on the account tab', async () => 
   await fireEvent.press(screen.getByLabelText('Change photo'));
   await fireEvent.press(screen.getByLabelText('Choose from library'));
   await advanceVirtualTime();
-  await fireEvent.changeText(screen.getByDisplayValue('Demo Driver'), 'Seif Saleem');
+  await fireEvent.changeText(screen.getByDisplayValue('Demo'), 'Seif');
+  await fireEvent.changeText(screen.getByDisplayValue('Driver'), '');
+  await fireEvent.press(screen.getByLabelText('Save changes'));
+  await advanceVirtualTime();
+  expect(screen.getByText('Enter your last name')).toBeTruthy();
+  await fireEvent.changeText(screen.getByPlaceholderText('Your last name'), 'Saleem');
   await fireEvent.press(screen.getByLabelText('Save changes'));
   await advanceVirtualTime();
   const { useSessionStore } = require('../src/models/di/production');
-  expect(useSessionStore.getState().user).toMatchObject({ name: 'Seif Saleem', avatarUri: 'file:///picked.jpg' });
+  expect(useSessionStore.getState().user).toMatchObject({
+    name: 'Seif Saleem',
+    firstName: 'Seif',
+    lastName: 'Saleem',
+    avatarUri: 'file:///picked.jpg',
+  });
   expect(screen.getByLabelText('Edit profile, Seif Saleem')).toBeTruthy();
 });

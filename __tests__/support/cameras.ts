@@ -1,4 +1,4 @@
-import type { Camera } from '../../entities';
+import type { Camera } from '../../src/models/entities';
 
 export const MOCK_CAMERAS: Camera[] = [
   {

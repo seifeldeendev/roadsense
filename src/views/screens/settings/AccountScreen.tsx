@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { AppButton, AppText, Card, Screen } from '@/views/components/ui';
+import { AppButton, Screen } from '@/views/components/ui';
 import { AccountHeader, QuickTile, SettingsRow } from '../../components/settings/AccountParts';
 import { useAccountViewModel } from '@/viewmodels/settings/useAccountViewModel';
 
@@ -11,6 +11,7 @@ export default function AccountScreen() {
       <View className="gap-xxxl pb-xl pt-lg">
         <AccountHeader
           name={vm.name}
+          usernameLabel={vm.usernameLabel}
           email={vm.email}
           initials={vm.initials}
           avatarUri={vm.avatarUri}
@@ -22,25 +23,6 @@ export default function AccountScreen() {
           <QuickTile icon="layers-outline" label="Map layers" onPress={() => vm.open('/settings/map')} />
           <QuickTile icon="history" label="Activity" onPress={() => vm.open('/trips')} />
         </View>
-
-        <Card variant="inverse">
-          <View className="mb-lg gap-sm">
-            <AppText variant="displaySm" color="onInverse">
-              {vm.isDemoDrive ? 'Demo drive is on' : 'Test alerts indoors'}
-            </AppText>
-            <AppText variant="bodyMd" color="inverseMuted">
-              {vm.isDemoDrive
-                ? 'Drive Mode plays the recorded Salah Salem drive instead of your GPS.'
-                : 'Play a recorded Cairo drive instead of your GPS to hear alerts at your desk.'}
-            </AppText>
-          </View>
-          <AppButton
-            title={vm.isDemoDrive ? 'Use my GPS' : 'Use the demo drive'}
-            variant="secondary"
-            onPress={vm.toggleDemoDrive}
-            accessibilityLabel={vm.isDemoDrive ? 'Use my GPS' : 'Use the demo drive'}
-          />
-        </Card>
 
         <View>
           <SettingsRow icon="account-outline" label="Personal info" onPress={() => vm.open('/settings/profile')} />

@@ -25,8 +25,14 @@ export function useSocialAuthViewModel(): SocialAuthViewModel {
       setError(null);
       setPendingProvider(provider);
       signInWithProvider(provider)
-        .catch(() => {
-          setError(`Couldn't continue with ${PROVIDER_LABEL[provider]} — try again`);
+        .catch((err: unknown) => {
+          // The Model's messages are written for drivers (e.g. a provider that
+          // is not available yet); anything else gets a generic retry message.
+          setError(
+            err instanceof Error && err.message.length > 0
+              ? err.message
+              : `Couldn't continue with ${PROVIDER_LABEL[provider]} — try again`,
+          );
         })
         .finally(() => {
           setPendingProvider(null);

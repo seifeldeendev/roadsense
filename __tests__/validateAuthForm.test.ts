@@ -3,7 +3,12 @@ import {
   CONFIRM_MISMATCH_ERROR,
   EMAIL_INVALID_ERROR,
   EMAIL_REQUIRED_ERROR,
-  NAME_ERROR,
+  FIRST_NAME_ERROR,
+  LAST_NAME_ERROR,
+  NAME_CHARACTERS_ERROR,
+  NAME_TOO_LONG_ERROR,
+  validateFirstName,
+  validateLastName,
   PASSWORD_REQUIRED_ERROR,
   PASSWORD_WEAK_ERROR,
   validateSignIn,
@@ -39,38 +44,53 @@ describe('validateSignIn', () => {
   });
 });
 
-describe('validateName (via validateSignUp)', () => {
-  it('rejects names shorter than two characters', () => {
-    const errors = validateSignUp({
-      name: ' J ',
-      email: 'a@b.c',
-      password: 'Drive2026',
-      confirmPassword: 'Drive2026',
-    });
-    expect(errors).toEqual({ name: NAME_ERROR });
+describe('first and last name', () => {
+  it('requires both, each up to 40 characters', () => {
+    expect(validateFirstName('   ')).toBe(FIRST_NAME_ERROR);
+    expect(validateLastName('')).toBe(LAST_NAME_ERROR);
+    expect(validateFirstName('A'.repeat(41))).toBe(NAME_TOO_LONG_ERROR);
+    expect(validateLastName('B'.repeat(40))).toBeUndefined();
   });
 
-  it('accepts names of at least two trimmed characters', () => {
+  it('accepts real names in English and Arabic, with hyphens, apostrophes and spaces', () => {
+    for (const name of ['Nour', 'El-Deen', "O'Brien", 'Abd El Rahman', 'نور', 'عبد الرحمن', 'J.']) {
+      expect(validateFirstName(name)).toBeUndefined();
+      expect(validateLastName(name)).toBeUndefined();
+    }
+  });
+
+  it('rejects digits and symbols with a friendly message', () => {
+    for (const name of ['Nour2', 'nour@gmail', 'Seif_1', 'a,b', '<b>']) {
+      expect(validateFirstName(name)).toBe(NAME_CHARACTERS_ERROR);
+    }
+  });
+
+  it('reports each missing name on its own field at sign-up', () => {
     const errors = validateSignUp({
-      name: 'Demo Driver',
+      firstName: ' ',
+      lastName: '',
+      username: 'nour.driver',
+      gender: 'female',
       email: 'a@b.c',
       password: 'Drive2026',
       confirmPassword: 'Drive2026',
     });
-    expect(errors.name).toBeUndefined();
-    expect(errors).toEqual({});
+    expect(errors).toEqual({ firstName: FIRST_NAME_ERROR, lastName: LAST_NAME_ERROR });
   });
 });
 
 describe('validateSignUp', () => {
   it('flags every invalid field at once', () => {
     const errors = validateSignUp({
-      name: '',
+      firstName: '',
+      lastName: 'Hassan',
+      username: 'nour.driver',
+      gender: 'female',
       email: 'nope',
       password: 'short',
       confirmPassword: '',
     });
-    expect(errors.name).toBe(NAME_ERROR);
+    expect(errors.firstName).toBe(FIRST_NAME_ERROR);
     expect(errors.email).toBe(EMAIL_INVALID_ERROR);
     expect(errors.password).toBe(PASSWORD_WEAK_ERROR);
   });
@@ -78,7 +98,10 @@ describe('validateSignUp', () => {
   it('rejects passwords shorter than eight characters', () => {
     expect(
       validateSignUp({
-        name: 'Demo Driver',
+        firstName: 'Demo',
+        lastName: 'Driver',
+        username: 'nour.driver',
+        gender: 'female',
         email: 'a@b.c',
         password: 'Dri2026',
         confirmPassword: 'Dri2026',
@@ -89,7 +112,10 @@ describe('validateSignUp', () => {
   it('rejects passwords without a number', () => {
     expect(
       validateSignUp({
-        name: 'Demo Driver',
+        firstName: 'Demo',
+        lastName: 'Driver',
+        username: 'nour.driver',
+        gender: 'female',
         email: 'a@b.c',
         password: 'Passwword',
         confirmPassword: 'Passwword',
@@ -100,7 +126,10 @@ describe('validateSignUp', () => {
   it('rejects passwords without a letter', () => {
     expect(
       validateSignUp({
-        name: 'Demo Driver',
+        firstName: 'Demo',
+        lastName: 'Driver',
+        username: 'nour.driver',
+        gender: 'female',
         email: 'a@b.c',
         password: '12345678',
         confirmPassword: '12345678',
@@ -111,7 +140,10 @@ describe('validateSignUp', () => {
   it('accepts passwords with a letter and a number at eight characters', () => {
     expect(
       validateSignUp({
-        name: 'Demo Driver',
+        firstName: 'Demo',
+        lastName: 'Driver',
+        username: 'nour.driver',
+        gender: 'female',
         email: 'a@b.c',
         password: 'Drive2026',
         confirmPassword: 'Drive2026',
@@ -121,7 +153,10 @@ describe('validateSignUp', () => {
 
   it('rejects mismatched confirmation on its own', () => {
     const errors = validateSignUp({
-      name: 'Demo Driver',
+      firstName: 'Demo',
+      lastName: 'Driver',
+      username: 'nour.driver',
+      gender: 'female',
       email: 'a@b.c',
       password: 'Drive2026',
       confirmPassword: 'Drive2016',
@@ -132,7 +167,10 @@ describe('validateSignUp', () => {
   it('accepts a complete valid form', () => {
     expect(
       validateSignUp({
-        name: 'Demo Driver',
+        firstName: 'Demo',
+        lastName: 'Driver',
+        username: 'nour.driver',
+        gender: 'female',
         email: 'driver@roadsense.app',
         password: 'Drive2026',
         confirmPassword: 'Drive2026',

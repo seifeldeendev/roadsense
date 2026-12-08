@@ -18,6 +18,10 @@ export interface TripState {
   load(): Promise<void>;
   // Loads unless skip says the current state is good enough.
   loadUnless(skip: (state: TripState) => boolean): Promise<void>;
+  // Saves a finished drive and puts it at the top of the list.
+  recordTrip(trip: Trip): Promise<Trip>;
+  // Forgets the trips (on sign-out: they belong to the signed-in driver).
+  clear(): void;
   replay: ReplayState;
   selectReplayTrip(tripId: string | null): void;
   play(): void;
@@ -54,6 +58,12 @@ export function createTripStore(deps: Pick<Dependencies, 'trips'>) {
     loadUnless: async (skip) => {
       if (!skip(get())) await get().load();
     },
+    recordTrip: async (trip) => {
+      const saved = await deps.trips.save(trip);
+      set((state) => ({ trips: [saved, ...state.trips.filter((candidate) => candidate.id !== saved.id)] }));
+      return saved;
+    },
+    clear: () => set({ trips: [], isLoading: false, error: null, replay: initialReplay }),
     replay: initialReplay,
     selectReplayTrip: (tripId) =>
       set({ replay: { ...get().replay, tripId, isPlaying: false, index: 0 } }),

@@ -1,4 +1,4 @@
-import type { Hazard } from '../../entities';
+import type { Hazard } from '../../src/models/entities';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

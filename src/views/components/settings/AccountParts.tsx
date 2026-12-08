@@ -4,10 +4,18 @@ import { AppText, Avatar } from '@/views/components/ui';
 import type { HazardIconName } from '@/views/theme/tokens';
 import { useTheme } from '@/views/theme/useTheme';
 
-type AccountHeaderProps = { name: string; email: string; initials: string; avatarUri: string | undefined; onPress: () => void };
+type AccountHeaderProps = {
+  name: string;
+  usernameLabel: string | null;
+  email: string;
+  initials: string;
+  avatarUri: string | undefined;
+  onPress: () => void;
+};
 
-// Large name on the left, round photo on the right; opens the Profile screen.
-export function AccountHeader({ name, email, initials, avatarUri, onPress }: AccountHeaderProps) {
+// Large name with the @username and email under it, round photo on the right;
+// opens the Profile screen.
+export function AccountHeader({ name, usernameLabel, email, initials, avatarUri, onPress }: AccountHeaderProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,6 +27,11 @@ export function AccountHeader({ name, email, initials, avatarUri, onPress }: Acc
         <AppText variant="displayXl" numberOfLines={1}>
           {name}
         </AppText>
+        {usernameLabel !== null ? (
+          <AppText variant="bodyMdStrong" numberOfLines={1}>
+            {usernameLabel}
+          </AppText>
+        ) : null}
         {email.length > 0 ? (
           <AppText variant="bodyMd" color="body" numberOfLines={1}>
             {email}

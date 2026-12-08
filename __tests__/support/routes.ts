@@ -1,7 +1,7 @@
-import type { Destination, LatLng, PlannedRoute } from '../../entities';
-import type { RouteRepository } from '..';
-import { haversineDistanceM } from '../../logic/drive/geo';
-import { estimateRoute } from '../../logic/routes/estimateRoute';
+import type { Destination, LatLng, PlannedRoute } from '../../src/models/entities';
+import type { RouteRepository } from '../../src/models/repositories';
+import { haversineDistanceM } from '../../src/models/logic/drive/geo';
+import { estimateRoute } from '../../src/models/logic/routes/estimateRoute';
 
 const ROUTE_DELAY_MS = 400;
 const DEFAULT_SPEED_KMH = 45;
